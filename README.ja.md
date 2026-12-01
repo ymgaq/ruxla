@@ -6,8 +6,17 @@
 
 <p align="center">
   <a href="https://ymgaq.github.io/ruxla/"><img src="https://raw.githubusercontent.com/ymgaq/ruxla/main/docs/assets/button-project.png" alt="Project page" height="30"></a>&nbsp;
-  <a href="https://ymgaq.github.io/ruxla/paper/ruxla.pdf"><img src="https://raw.githubusercontent.com/ymgaq/ruxla/main/docs/assets/button-paper.png" alt="Paper (arXiv)" height="30"></a>&nbsp;
+  <a href="https://ymgaq.github.io/ruxla/paper/ruxla.pdf"><img src="https://raw.githubusercontent.com/ymgaq/ruxla/main/docs/assets/button-paper.png" alt="Paper" height="30"></a>&nbsp;
   <a href="https://ymgaq.github.io/ruxla/docs/"><img src="https://raw.githubusercontent.com/ymgaq/ruxla/main/docs/assets/button-docs.png" alt="Docs" height="30"></a>
+</p>
+
+<p align="center">
+  <a href="https://pypi.org/project/ruxla/"><img src="https://img.shields.io/badge/python-3.10%2B-3776AB?logo=python&logoColor=white" alt="Python 3.10+"></a>
+  <a href="https://pypi.org/project/ruxla/"><img src="https://img.shields.io/pypi/v/ruxla?logo=pypi&logoColor=white&label=PyPI" alt="PyPI"></a>
+  <a href="https://crates.io/crates/ruxla"><img src="https://img.shields.io/crates/v/ruxla?logo=rust&label=crates.io" alt="crates.io"></a>
+  <a href="https://docs.rs/ruxla"><img src="https://img.shields.io/docsrs/ruxla?logo=docsdotrs&label=docs.rs" alt="docs.rs"></a>
+  <a href="https://github.com/ymgaq/ruxla/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-Apache%202.0-blue" alt="License: Apache 2.0"></a>
+  <a href="https://github.com/ymgaq/ruxla/actions/workflows/ci.yml"><img src="https://github.com/ymgaq/ruxla/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI"></a>
 </p>
 
 ruxla は、強化学習の環境をネイティブの速さで動かし、[JAX](https://github.com/jax-ml/jax) との互換性を保つライブラリです。

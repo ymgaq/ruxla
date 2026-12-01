@@ -159,10 +159,12 @@ Waymax is not on PyPI, its data loader uses TensorFlow, and its scenarios come f
 Dataset, which cannot be redistributed. The wrapper (`ruxla.export.waymax`) is a minimal example:
 one scenario, with the self-driving car as the agent.
 
-1. Install Waymax and its dependencies:
+1. Install Waymax and its dependencies, preferably in an environment of its own (TensorFlow is
+   large). Waymax is installed without its dependencies, so they are listed here, with JAX pinned:
 
     ```bash
-    uv pip install --python .venv tensorflow dm-tree immutabledict mediapy dm-env
+    uv pip install --python .venv "jax==0.12.*" tensorflow dm-tree immutabledict mediapy dm-env \
+      chex flax matplotlib pillow tqdm absl-py
     uv pip install --python .venv --no-deps "git+https://github.com/waymo-research/waymax.git"
     ```
 

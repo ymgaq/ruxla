@@ -5,13 +5,22 @@ name: Release
 # and AArch64, macOS on Apple silicon) and the sdist, publishes them to PyPI,
 # publishes the crates to crates.io, and creates the GitHub Release of the tag
 # with the notes of its section of CHANGELOG.md and the distributions. Run
-# manually (on any branch or tag), it only builds and checks the distributions.
+# manually (on any branch or tag), it only builds and checks the distributions,
+# and with `publish_crates` it also publishes the crates that are not on
+# crates.io yet (the rest of a release whose crates.io job stopped).
 #
 # One-time setup by the maintainer: see RELEASING.md.
 on:
   push:
     tags: ["v*"]
   workflow_dispatch:
+    inputs:
+      publish_crates:
+        description: >-
+          Also publish the crates to crates.io (skipping crates already there),
+          to finish a release whose crates.io job stopped
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -147,7 +156,7 @@ jobs:
   crates:
     name: Publish to crates.io
     needs: check
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    if: (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) || (github.event_name == 'workflow_dispatch' && inputs.publish_crates)
     runs-on: ubuntu-latest
     # The first release waits for crates.io's limit on new crates.
     timeout-minutes: 300

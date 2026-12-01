@@ -44,7 +44,9 @@ def workspace_order():
         name: {
             d["name"]
             for d in p["dependencies"]
-            if d["name"] in crates and d.get("kind") in (None, "build")
+            # Dev-dependencies too: a dev-dependency with a version stays in
+            # the published manifest, so crates.io must already have it.
+            if d["name"] in crates
         }
         for name, p in crates.items()
     }

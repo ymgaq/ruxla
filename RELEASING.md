@@ -66,3 +66,7 @@ toolchain; they are not tested.
 
 Published versions cannot be replaced: fix a broken release with a new version (and yank the broken
 one on PyPI and crates.io if needed).
+
+## If the crates.io job stops
+
+The crates already published stay published, and `scripts/publish_crates.py` skips them. Fix the cause on `main`, then run the Release workflow manually with `publish_crates` checked (Actions, *Release*, *Run workflow*): it builds and checks the distributions again and publishes the remaining crates (after the approval of the environment `crates-io`). The GitHub Release of the tag is then created by hand, for example with `gh release create v<version> --verify-tag`.

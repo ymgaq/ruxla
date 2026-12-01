@@ -176,7 +176,7 @@ The Python tests compare ruxla with gymnax (and with Pgx, if installed). gymnax 
 JAX than 0.12, so install its dependencies with JAX pinned first and then gymnax without dependencies:
 
 ```bash
-uv pip install --python .venv "jax==0.12.*" maturin pytest flax optax distrax gymnasium
+uv pip install --python .venv "jax==0.12.*" maturin pytest flax optax distrax gymnasium six
 uv pip install --python .venv --no-deps "gymnax==1.0.*"
 .venv/bin/python -m pytest python/tests
 ```

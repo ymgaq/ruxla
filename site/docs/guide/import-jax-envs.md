@@ -23,6 +23,10 @@ The repository's export script supports **gymnax**, **Pgx**, and **Jumanji** by 
 ([Optional libraries](#optional-libraries)); other libraries can be exported with a small wrapper
 ([Other libraries](#other-libraries)).
 
+!!! note "gymnax with JAX 0.12"
+    gymnax 1.0 asks for an older JAX. Install its dependencies with JAX pinned, then gymnax without
+    dependencies: `pip install "jax==0.12.*" flax chex six` and `pip install --no-deps "gymnax==1.0.*"`.
+
 ## Exporting a function
 
 ```python

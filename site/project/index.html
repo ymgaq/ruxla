@@ -1,0 +1,1418 @@
+<title>ruxla</title>
+<meta name="description" content="ruxla compiles existing JAX environments to native code, unchanged, and brings Rust environments back into JAX.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap">
+<style>
+/* Layout: a single light, airy look. Full-bleed bands, one idea per screen,
+   big type, motion that explains (flows, races, a slider) instead of paragraphs.
+   Warm orange = ruxla, steel blue = JAX. */
+:root {
+  color-scheme: light;
+  --bg: #ffffff;
+  --bg-2: #f4f6f9;
+  --panel: #ffffff;
+  --panel-2: #f1f4f8;
+  --line: #e2e7ee;
+  --ink: #0f1622;
+  --muted: #5f6b7b;
+  --faint: #8a95a5;
+  --rx: #e8622f;
+  --rx-2: #c24a1c;
+  --jx: #2f62c9;
+  --jx-2: #2452b0;
+  --code-bg: #f6f8fb;
+  --font-display: "Bricolage Grotesque", "Inter", system-ui, sans-serif;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  --wrap: 1160px;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { background: var(--bg); color: var(--ink); font: 400 17px/1.55 var(--font-body); -webkit-font-smoothing: antialiased; margin: 0; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 30; background: var(--bg); }
+.nav { background: linear-gradient(to bottom, rgba(255,255,255,0.92), rgba(255,255,255,0)); }
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--rx); outline-offset: 3px; border-radius: 6px; }
+.wrap { max-width: var(--wrap); margin-inline: auto; padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); }
+h1, h2, h3 { font-family: var(--font-display); margin: 0; text-wrap: balance; letter-spacing: -0.035em; }
+p { margin: 0; }
+.eyebrow { font: 600 0.78rem/1 var(--font-mono); letter-spacing: 0.16em; text-transform: uppercase; color: var(--rx); }
+.rx { color: var(--rx); } .jx { color: var(--jx); }
+.mono { font-family: var(--font-mono); }
+
+/* Navigation */
+.nav { position: fixed; top: env(safe-area-inset-top, 0px); left: 0; right: 0; z-index: 20; }
+.nav .wrap { display: flex; align-items: center; justify-content: space-between; height: 64px; }
+.wordmark { font: 800 1.45rem/1 var(--font-display); letter-spacing: -0.04em; text-decoration: none; }
+.wordmark b { color: var(--rx); font-weight: 800; }
+.nav-actions { display: flex; gap: 10px; }
+@media (max-width: 460px) { .nav-actions { gap: 6px; } .nav-actions .btn { padding: 9px 13px; font-size: 0.88rem; } }
+.btn { display: inline-flex; align-items: center; gap: 8px; padding: 11px 20px; border-radius: 999px; font: 600 0.95rem/1 var(--font-body); text-decoration: none; border: 1px solid var(--line); color: var(--ink); background: rgba(255,255,255,0.8); backdrop-filter: blur(8px); cursor: pointer; }
+.btn:hover { border-color: var(--ink); }
+.btn.primary { background: var(--rx); color: #ffffff; border-color: var(--rx); }
+.btn.primary:hover { filter: brightness(1.08); }
+.nav .btn { padding: 9px 16px; font-size: 0.88rem; }
+
+/* Hero */
+.hero { position: relative; min-height: 640px; display: grid; align-items: end; overflow: hidden; padding-block: 120px 64px; }
+#world { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.hero::after { content: ""; position: absolute; inset: 0; background: radial-gradient(ellipse 70% 80% at 25% 70%, rgba(255,255,255,0.94), rgba(255,255,255,0.55) 60%, rgba(255,255,255,0.2)), linear-gradient(to top, var(--bg), rgba(255,255,255,0) 30%); pointer-events: none; }
+.hero .wrap { position: relative; z-index: 2; width: 100%; display: grid; gap: 40px; }
+.hero-top { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 40px; align-items: end; }
+@media (max-width: 980px) { .hero-top { grid-template-columns: minmax(0, 1fr); } }
+.hero-top .chips { margin-top: 0; flex-direction: column; align-items: stretch; }
+@media (max-width: 980px) { .hero-top .chips { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); } .hero-top .chip b { font-size: 1.6rem; } .hero-top .chip { padding: 12px; } }
+@media (max-width: 720px) { .world-cap { display: none; } }
+.hero h1 { font-size: clamp(2.8rem, 6.4vw, 5.8rem); line-height: 0.92; font-weight: 800; max-width: 11ch; }
+.explain { margin: 0; border: 1px solid var(--line); border-radius: 28px; background: rgba(255,255,255,0.92); backdrop-filter: blur(14px); padding: 26px 30px 22px; min-width: 0; box-shadow: 0 30px 80px rgba(15,22,34,0.14); }
+.explain .cap { display: flex; justify-content: space-between; gap: 12px; align-items: baseline; margin-bottom: 10px; }
+.explain .cap b { font: 700 1.05rem/1.2 var(--font-display); letter-spacing: -0.01em; }
+.explain .cap span { font: 500 0.75rem/1 var(--font-mono); color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase; }
+.explain svg { width: 100%; height: auto; display: block; overflow: visible; }
+.explain .tall { display: none; }
+@media (max-width: 720px) { .explain .wide { display: none; } .explain .tall { display: block; } }
+.explain .node { fill: #ffffff; stroke-width: 1.8; }
+.explain .node.j { stroke: var(--jx); } .explain .node.r { stroke: var(--rx); }
+.explain .core { fill: url(#coreGrad); stroke: none; }
+.explain text { font-family: var(--font-body); fill: var(--ink); }
+.explain .t1 { font: 700 23px var(--font-display); letter-spacing: -0.01em; }
+.explain .t2 { font: 500 15px var(--font-mono); fill: var(--muted); }
+.explain .lbl { font: 700 14px var(--font-mono); letter-spacing: 0.08em; }
+.explain .tall .t1 { font-size: 17px; } .explain .tall .t2 { font-size: 12px; } .explain .tall .lbl { font-size: 11px; }
+.explain .wire { stroke: #dde3ec; stroke-width: 2.5; fill: none; }
+.explain .flow { stroke-width: 3; fill: none; stroke-linecap: round; stroke-dasharray: 2 18; animation: dash20 0.9s linear infinite; }
+@keyframes dash20 { to { stroke-dashoffset: -20; } }
+.explain .flow.j { stroke: var(--jx); } .explain .flow.r { stroke: var(--rx); }
+.hero h1 .rx { display: block; }
+.hero .sub { margin-top: 22px; font-size: clamp(1.1rem, 1.8vw, 1.4rem); color: #3c4757; max-width: 38ch; }
+.hero .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 30px; }
+.chips { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 44px; }
+.chip { padding: 14px 18px; border: 1px solid var(--line); border-radius: 16px; background: rgba(255,255,255,0.85); backdrop-filter: blur(10px); min-width: 0; box-shadow: 0 6px 20px rgba(15,22,34,0.06); }
+.chip b { display: block; font: 800 2rem/1 var(--font-display); letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
+.chip span { display: block; margin-top: 6px; color: var(--muted); font-size: 0.86rem; }
+.world-cap { position: absolute; right: max(20px, env(safe-area-inset-right, 0px)); bottom: 22px; z-index: 2; font: 500 0.72rem/1.4 var(--font-mono); color: var(--faint); text-align: right; max-width: 30ch; }
+
+/* Bands */
+.band { padding-block: clamp(80px, 11vw, 150px); position: relative; }
+.band.alt { background: var(--bg-2); }
+.head { display: grid; gap: 16px; margin-bottom: 48px; max-width: 760px; }
+.head h2 { font-size: clamp(2.3rem, 5.4vw, 4.4rem); line-height: 0.98; font-weight: 800; }
+.head p { color: var(--muted); font-size: 1.15rem; max-width: 52ch; }
+
+/* Robots */
+.reel { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; max-width: 900px; }
+@media (max-width: 900px) { .reel { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.clip { position: relative; margin: 0; border-radius: 14px; overflow: hidden; aspect-ratio: 1 / 1; background: #000; max-width: 100%; box-shadow: 0 14px 32px rgba(15,22,34,0.14); }
+.clip video { width: 100%; height: 100%; object-fit: cover; display: block; transform: scale(1.02); }
+.clip figcaption { position: absolute; inset: auto 0 0 0; padding: 40px 16px 16px; background: linear-gradient(to top, rgba(0,0,0,0.85), rgba(0,0,0,0)); }
+.clip b { display: block; font: 700 1.05rem/1.2 var(--font-display); }
+.clip b { color: #fff; }
+.clip span { display: block; margin-top: 4px; font: 500 0.78rem/1.3 var(--font-mono); color: #ffc2a8; }
+
+/* Worlds */
+.worlds { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; }
+@media (max-width: 900px) { .worlds { grid-template-columns: minmax(0, 1fr); max-width: 520px; } }
+.world { margin: 0; border-radius: 18px; overflow: hidden; border: 1px solid var(--line); background: var(--panel); box-shadow: 0 14px 32px rgba(15,22,34,0.08); min-width: 0; }
+.world .screen { aspect-ratio: 1 / 1; display: grid; place-items: center; overflow: hidden; }
+.world.dark .screen { background: #0b0f16; }
+.world video { width: 100%; height: 100%; object-fit: contain; display: block; }
+.world figcaption { padding: 16px 18px 18px; display: grid; gap: 4px; }
+.world figcaption b { font: 700 1.2rem/1.2 var(--font-display); }
+.world figcaption span { color: var(--muted); font-size: 0.92rem; }
+.world figcaption em { font-style: normal; font: 700 0.85rem/1.3 var(--font-mono); color: var(--rx); white-space: nowrap; }
+.world dl { margin: 10px 0 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.world dl div { background: var(--panel-2); border-radius: 10px; padding: 8px 10px; }
+.world dt { font: 600 0.72rem/1 var(--font-mono); color: var(--faint); text-transform: uppercase; letter-spacing: 0.08em; }
+.world dd { margin: 4px 0 0; font: 800 1.15rem/1.1 var(--font-display); font-variant-numeric: tabular-nums; }
+
+/* Pipeline */
+.pipe { position: relative; }
+.pipe svg { width: 100%; height: auto; display: block; overflow: visible; }
+.pipe text { fill: var(--ink); font-family: var(--font-body); }
+.pipe .t-big { font: 800 26px var(--font-display); letter-spacing: -0.02em; }
+.pipe .t-sm { fill: var(--muted); font: 500 14px var(--font-mono); }
+.pipe text, .exp text { white-space: pre; }
+.pipe .code { fill: #3c4757; font: 400 13px var(--font-mono); }
+.pipe .code .k { fill: var(--jx-2); }
+.pipe .wire { stroke: var(--line); stroke-width: 3; fill: none; }
+@keyframes dash { to { stroke-dashoffset: -28; } }
+.cmds { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 34px; }
+.cmd { font: 500 0.92rem/1 var(--font-mono); padding: 14px 18px; border-radius: 12px; background: var(--code-bg); border: 1px solid var(--line); color: #2a3442; max-width: 100%; overflow-x: auto; white-space: nowrap; }
+.cmd i { color: var(--faint); font-style: normal; margin-right: 10px; }
+.big-claim { display: flex; flex-wrap: wrap; gap: 48px; }
+.head-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 24px 48px; margin-bottom: 48px; }
+.head-row .head { margin-bottom: 0; }
+.big-claim div b { display: block; font: 800 clamp(3rem, 7vw, 5.4rem)/0.9 var(--font-display); letter-spacing: -0.045em; font-variant-numeric: tabular-nums; }
+.big-claim div span { display: block; margin-top: 10px; color: var(--muted); max-width: 26ch; }
+
+/* Race */
+.race { display: grid; gap: 18px; }
+.lane { display: grid; grid-template-columns: minmax(0, 13rem) minmax(0, 1fr) minmax(0, 9rem); gap: 20px; align-items: center; }
+.lane .who b { display: block; font: 700 1.2rem/1.2 var(--font-display); }
+.lane .who span { display: block; color: var(--muted); font-size: 0.85rem; margin-top: 2px; }
+.lane .count { font: 700 1.5rem/1 var(--font-mono); text-align: right; font-variant-numeric: tabular-nums; }
+.lane .count small { display: block; font: 500 0.75rem/1.2 var(--font-mono); color: var(--muted); margin-top: 6px; }
+.race-foot { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 20px; margin-top: 26px; }
+.race-foot .x { font: 800 clamp(4rem, 10vw, 8rem)/0.85 var(--font-display); letter-spacing: -0.05em; color: var(--rx); }
+.race-foot p { color: var(--muted); max-width: 46ch; }
+
+.duel-note { margin-top: 18px; color: var(--faint); font-size: 0.85rem; max-width: 70ch; }
+
+/* Export */
+.export { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 40px; align-items: center; }
+@media (max-width: 900px) { .export { grid-template-columns: minmax(0, 1fr); } }
+.export svg { width: 100%; height: auto; display: block; }
+.export .box { fill: #ffffff; stroke: var(--line); stroke-width: 1.5; }
+.export .jaxbox { fill: rgba(47,98,201,0.05); stroke: var(--jx); stroke-width: 2; }
+.export text { fill: var(--ink); font-family: var(--font-body); }
+.export .t-big { font: 800 22px var(--font-display); }
+.export .t-sm { fill: var(--muted); font: 500 13px var(--font-mono); }
+.points { display: grid; gap: 22px; }
+.points div b { display: block; font: 800 2.6rem/1 var(--font-display); letter-spacing: -0.03em; }
+.points div span { color: var(--muted); }
+
+/* Ecosystem marquee */
+.marquee { overflow: hidden; border-block: 1px solid var(--line); padding-block: 26px; mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent); }
+.marquee .row { display: flex; gap: 56px; width: max-content; animation: scroll 38s linear infinite; }
+.marquee span { font: 800 clamp(1.8rem, 4vw, 3rem)/1 var(--font-display); letter-spacing: -0.03em; color: #c3ccd8; white-space: nowrap; }
+.marquee span em { font-style: normal; color: var(--ink); }
+@keyframes scroll { to { transform: translateX(-50%); } }
+
+/* Code */
+.tabs { display: flex; gap: 6px; margin-bottom: 14px; flex-wrap: wrap; }
+.tabs button { font: 600 0.9rem/1 var(--font-body); padding: 11px 16px; border-radius: 999px; border: 1px solid var(--line); background: transparent; color: var(--muted); cursor: pointer; }
+.tabs button[aria-selected="true"] { background: var(--ink); color: #ffffff; border-color: var(--ink); }
+.codebox { border-radius: 18px; border: 1px solid var(--line); background: var(--code-bg); overflow: hidden; }
+.codebox pre { margin: 0; padding: 24px; overflow-x: auto; font: 400 0.9rem/1.7 var(--font-mono); color: #1f2937; }
+.codebox .k { color: var(--rx-2); } .codebox .s { color: #1f7a45; } .codebox .c { color: #8a95a5; }
+
+/* Footer CTA */
+.cta { text-align: center; padding-block: clamp(90px, 12vw, 160px); }
+.cta h2 { font-size: clamp(2.6rem, 6vw, 5rem); line-height: 0.95; font-weight: 800; }
+.cta .install { display: inline-block; margin: 28px auto 0; padding: 14px 22px; border-radius: 14px; background: var(--code-bg); border: 1px solid var(--line); font: 500 0.95rem/1.7 var(--font-mono); color: var(--ink); text-align: left; white-space: pre; max-width: 100%; overflow-x: auto; }
+.cta .install .c { color: var(--muted); user-select: none; }
+.cta .actions { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; margin-top: 30px; }
+footer { border-top: 1px solid var(--line); padding-block: 26px 40px; color: var(--faint); font-size: 0.85rem; }
+footer .wrap { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .explain .flow,
+  .marquee .row { animation: none; }
+}
+
+/* PyTorch section: the CPU-GPU loop */
+.pt-card { border-radius: 24px; border: 1px solid var(--line); background: var(--panel); padding: 28px; box-shadow: 0 12px 30px rgba(15,22,34,0.06); display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 34px; align-items: center; }
+@media (max-width: 860px) { .pt-card { grid-template-columns: minmax(0, 1fr); } }
+.pt-loop { width: 100%; height: auto; display: block; }
+.pt-box { stroke-width: 1.5; }
+.pt-box.cpu { fill: rgba(232,98,47,0.05); stroke: rgba(232,98,47,0.45); }
+.pt-box.gpu { fill: rgba(47,98,201,0.05); stroke: rgba(47,98,201,0.45); }
+.pt-h { font: 700 14px var(--font-mono); letter-spacing: 0.04em; }
+.pt-h.rx, .pt-lab.rx { fill: var(--rx); } .pt-h.jx, .pt-lab.jx { fill: var(--jx); }
+.pt-cap { font: 600 12px var(--font-mono); fill: var(--muted); }
+.pt-lab { font: 600 12px var(--font-mono); }
+.pt-cores rect { fill: rgba(232,98,47,0.18); stroke: rgba(232,98,47,0.6); stroke-width: 1; animation: ptcore 1.6s ease-in-out infinite; }
+@keyframes ptcore { 0%, 100% { fill: rgba(232,98,47,0.14); } 50% { fill: rgba(232,98,47,0.55); } }
+.pt-nn path { fill: none; stroke: rgba(47,98,201,0.25); stroke-width: 1.2; }
+.pt-nn circle { fill: var(--panel); stroke: var(--jx); stroke-width: 2; animation: ptnn 1.2s ease-in-out infinite; }
+@keyframes ptnn { 0%, 100% { fill: var(--panel); } 50% { fill: rgba(47,98,201,0.35); } }
+.pt-wire { fill: none; stroke: var(--line); stroke-width: 3; }
+.pt-pkt.rx { fill: var(--rx); } .pt-pkt.jx { fill: var(--jx); }
+.pt-side { display: grid; gap: 20px; }
+.pt-x { font: 800 1.35rem/1 var(--font-display); color: var(--rx); margin-left: 8px; letter-spacing: -0.02em; }
+@media (prefers-reduced-motion: reduce) { .pt-cores rect, .pt-nn circle { animation: none !important; } .pt-pkt { display: none; } }
+/* PyTorch agents: time-to-target race */
+.tt-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.tt-clock { font: 700 1rem/1 var(--font-mono); color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tt-env { display: grid; gap: 8px; }
+.tt-env h3 { margin: 0; font: 700 1rem/1.2 var(--font-display); }
+.tt-env h3 small { font: 500 0.78rem/1 var(--font-mono); color: var(--faint); margin-left: 6px; letter-spacing: 0.02em; }
+.tt-row { display: grid; grid-template-columns: 112px minmax(0, 1fr) 74px; gap: 10px; align-items: center; }
+.tt-who { font: 600 0.78rem/1.2 var(--font-mono); }
+.tt-who.rx { color: var(--rx); } .tt-who.jx { color: var(--jx); }
+.tt-track { position: relative; height: 14px; border-radius: 7px; background: var(--panel-2); overflow: hidden; }
+.tt-fill { position: absolute; inset: 0 auto 0 0; width: 0; border-radius: 7px; }
+.tt-row.rx .tt-fill { background: linear-gradient(90deg, rgba(232,98,47,0.35), var(--rx)); }
+.tt-row.jx .tt-fill { background: linear-gradient(90deg, rgba(47,98,201,0.3), var(--jx)); }
+.tt-t { font: 700 0.9rem/1 var(--font-mono); text-align: right; font-variant-numeric: tabular-nums; opacity: 0; transition: opacity 0.3s; }
+.tt-row.rx .tt-t { color: var(--rx); } .tt-row.jx .tt-t { color: var(--jx); }
+.tt-row.done .tt-t { opacity: 1; }
+.tt-code { margin: 0; padding: 14px 16px; border-radius: 14px; background: var(--code-bg); border: 1px solid var(--line); font: 500 0.78rem/1.6 var(--font-mono); color: var(--ink); overflow-x: auto; white-space: pre; }
+.tt-code .k { color: var(--jx); } .tt-code .s { color: var(--rx-2); }
+@media (prefers-reduced-motion: reduce) { .tt-fill { transition: none !important; } }
+/* Import animation: stages s1..s6 are cumulative classes, at-N marks the current stage */
+.pipe { overflow-x: auto; }
+.pipe svg.imp { min-width: 760px; }
+.imp .card { fill: #ffffff; stroke: var(--line); stroke-width: 1.5; transition: stroke .4s; }
+.imp.at-1 .card.src { stroke: var(--jx); stroke-width: 2; }
+.imp.s1 .card.ir { stroke: var(--rx); stroke-width: 2; }
+.imp.s5 .card.out { stroke: var(--rx); stroke-width: 2; }
+.imp .hl { fill: rgba(47,98,201,0.12); opacity: 0; }
+.imp.at-1 .hl { opacity: 1; animation: hlmove 2.6s steps(6, end) forwards; }
+@keyframes hlmove { from { transform: translateY(0); } to { transform: translateY(144px); } }
+.imp .tok { opacity: 0; }
+.imp .tok.jx { fill: var(--jx); } .imp .tok.rx { fill: var(--rx); }
+.imp.at-1 .tok.jx, .imp.at-5 .tok.rx { animation: tokfly 0.9s ease-in-out infinite; }
+@keyframes tokfly { 0% { transform: translateX(0); opacity: 0; } 15%, 85% { opacity: 1; } 100% { transform: translateX(124px); opacity: 0; } }
+.imp .e { stroke: #c4cedb; stroke-width: 1.6; fill: none; opacity: 0; transition: opacity .4s; }
+.imp.s1 .e { opacity: 1; transition-delay: 2.1s; }
+.imp .n { opacity: 0; transition: opacity .35s; }
+.imp.s1 .n { opacity: 1; }
+.imp:not(.s1) .n, .imp:not(.s1) .e { transition-delay: 0s !important; }
+.imp .n rect { fill: var(--panel-2); stroke: #c4cedb; stroke-width: 1.2; transition: fill .4s, stroke .4s; }
+.imp .n text { font: 600 12px var(--font-mono); fill: #3c4757; text-anchor: middle; transition: opacity .35s; }
+.imp .n4 .b { opacity: 0; fill: var(--rx-2); }
+.imp.s2 .n4 .a { opacity: 0; } .imp.s2 .n4 .b { opacity: 1; }
+.imp.s2 .n4 rect, .imp.s3 .n2 rect, .imp.s3 .n3 rect, .imp.s4 .n5 rect { fill: #fde8df; stroke: var(--rx); }
+.imp .hull { fill: none; stroke: var(--rx); stroke-width: 1.6; stroke-dasharray: 5 4; opacity: 0; transition: opacity .4s; }
+.imp .hull-t { font: 700 11px var(--font-mono); fill: var(--rx-2); text-anchor: middle; opacity: 0; transition: opacity .4s; }
+.imp.s3 .hull, .imp.s3 .hull-t { opacity: 1; }
+.imp .n5 .tag { text-anchor: start; font: 700 11px var(--font-mono); fill: var(--rx-2); opacity: 0; }
+.imp.s4 .n5 .tag { opacity: 1; }
+.imp .cc rect, .imp .pc rect { fill: #ffffff; stroke: var(--line); stroke-width: 1.2; transition: fill .35s, stroke .35s; }
+.imp .cc text, .imp .pc text { font: 600 12px var(--font-mono); fill: var(--faint); text-anchor: middle; transition: fill .35s; }
+.imp.s1 .c1 rect { fill: #eef3fc; stroke: var(--jx); } .imp.s1 .c1 text { fill: var(--jx-2); }
+.imp.s2 .p1 rect, .imp.s3 .p2 rect, .imp.s4 .p3 rect, .imp.s6 .c3 rect { fill: #fde8df; stroke: var(--rx); }
+.imp.s2 .p1 text, .imp.s3 .p2 text, .imp.s4 .p3 text, .imp.s6 .c3 text { fill: var(--rx-2); }
+.imp .ok rect { transition-delay: .6s; } .imp .ok text { transition-delay: .6s; }
+.imp.s6 .ok rect { fill: #e4f4ea; stroke: #2f8f55; } .imp.s6 .ok text { fill: #1f7a45; }
+.imp:not(.s6) .ok rect, .imp:not(.s6) .ok text { transition-delay: 0s; }
+.imp .rl { opacity: 0; transition: opacity .25s; }
+.imp.s5 .rl { opacity: 1; }
+.imp:not(.s5) .rl { transition-delay: 0s !important; }
+.imp .chipicon rect { fill: #ffffff; stroke: var(--line); stroke-width: 1.4; transition: stroke .3s; }
+.imp .chipicon .die { fill: var(--line); stroke: none; transition: fill .3s; }
+.imp .chipicon path { stroke: var(--line); stroke-width: 2; transition: stroke .3s; }
+.imp.s6 .chipicon rect { stroke: var(--rx); } .imp.s6 .chipicon path { stroke: var(--rx); }
+.imp.s6 .chipicon .die { fill: var(--rx); animation: diepulse .5s ease-in-out infinite alternate; }
+@keyframes diepulse { to { fill: #f6b49a; } }
+.prog-bg { fill: var(--line); }
+.prog-fill { fill: var(--rx); transform-box: fill-box; transform-origin: left center; transform: scaleX(0); }
+
+/* Export animation */
+.exp { overflow: visible; }
+.exp .box { fill: #ffffff; stroke: var(--line); stroke-width: 1.5; }
+.exp .src { transition: stroke .4s; }
+.exp.at-1 .src { stroke: var(--rx); stroke-width: 2; }
+.exp .code { fill: #3c4757; font: 400 12px var(--font-mono); }
+.exp .code .k { fill: var(--jx-2); }
+.exp .gen { fill: var(--rx-2); font-weight: 700; }
+.exp .wire { stroke: var(--line); stroke-width: 3; fill: none; }
+.exp .flow.tr { stroke: var(--rx); stroke-width: 3; fill: none; stroke-linecap: round; stroke-dasharray: 2 12; opacity: 0; }
+.exp.at-1 .flow.tr { opacity: 1; animation: dash14 .6s linear infinite; }
+@keyframes dash14 { to { stroke-dashoffset: -14; } }
+.exp .pkg0 rect { fill: #fdf1ec; stroke: var(--rx); stroke-width: 1.6; }
+.exp .pkg0 { opacity: 0; transition: opacity .4s .4s; }
+.exp.s1 .pkg0 { opacity: 1; }
+.exp .pk { font: 700 13px var(--font-mono); fill: var(--rx-2); text-anchor: middle; }
+.exp .ge { fill: none; stroke: #f0b39b; stroke-width: 1.6; }
+.exp .gn { fill: #ffffff; stroke: var(--rx); stroke-width: 1.6; opacity: 0; transition: opacity .3s; }
+.exp.s1 .gn { opacity: 1; }
+.exp:not(.s1) .gn, .exp:not(.s1) .pkg0 { transition-delay: 0s !important; }
+.exp .fly { opacity: 0; }
+.exp .fly rect { fill: var(--rx); } .exp .fly text { font: 700 11px var(--font-mono); fill: #ffffff; text-anchor: middle; }
+.exp.at-2 .fly { animation: pkgfly 1.2s cubic-bezier(.55,.05,.35,1) forwards; }
+@keyframes pkgfly { 0% { transform: translate(0, 0); opacity: 0; } 12% { opacity: 1; } 80% { transform: translate(300px, -12px); opacity: 1; } 100% { transform: translate(300px, -12px); opacity: 0; } }
+.exp .jaxbox { fill: rgba(47,98,201,0.05); stroke: var(--jx); stroke-width: 2; }
+.exp .py { font: 400 11.5px var(--font-mono); fill: #2a3442; }
+.exp .pyhl { fill: rgba(47,98,201,0.14); opacity: 0; transition: opacity .3s; }
+.exp.at-2 .pyhl.l1, .exp.at-3 .pyhl.l2, .exp.at-4 .pyhl.l2, .exp.at-5 .pyhl.l3 { opacity: 1; }
+.exp .badge rect { fill: #ffffff; stroke: #c9d7f2; transition: fill .3s, stroke .3s; }
+.exp .badge text { font: 700 13px var(--font-mono); fill: #9fb3dc; text-anchor: middle; transition: fill .3s; }
+.exp.s3 .b1 rect, .exp.s4 .b2 rect, .exp.s5 .b3 rect { fill: #eef3fc; stroke: var(--jx); }
+.exp.s3 .b1 text, .exp.s4 .b2 text, .exp.s5 .b3 text { fill: var(--jx-2); }
+.exp .jitframe { fill: none; stroke: var(--jx); stroke-width: 1.6; stroke-dasharray: 6 5; opacity: 0; transition: opacity .4s; }
+.exp .jit-t { font: 600 11px var(--font-mono); fill: var(--jx-2); text-anchor: end; opacity: 0; transition: opacity .4s; }
+.exp.s3 .jitframe, .exp.s3 .jit-t { opacity: 1; }
+.exp.s3 .jitframe { animation: dash11 1.2s linear infinite; }
+@keyframes dash11 { to { stroke-dashoffset: -22; } }
+.exp .callbox { fill: #ffffff; stroke: var(--line); stroke-width: 1.5; transition: fill .4s, stroke .4s; }
+.exp.s2 .callbox { fill: #fde8df; stroke: var(--rx); transition-delay: .9s; }
+.exp:not(.s2) .callbox { transition-delay: 0s; }
+.exp .call-t { font: 700 14px var(--font-mono); fill: var(--rx-2); text-anchor: middle; }
+.exp .stack { fill: #fde8df; stroke: var(--rx); stroke-width: 1.2; opacity: 0; transition: opacity .35s, transform .35s; }
+.exp.s4 .stack { opacity: 1; }
+.exp.s4 .s-b { transition-delay: .2s; }
+.exp .io { stroke: #9fb3dc; stroke-width: 2; fill: none; stroke-dasharray: 2 8; stroke-linecap: round; opacity: 0; transition: opacity .3s; }
+.exp.s3 .io { opacity: 1; animation: dash10 .7s linear infinite; }
+@keyframes dash10 { to { stroke-dashoffset: -10; } }
+.exp .back { fill: none; stroke: var(--jx); stroke-width: 2; stroke-dasharray: 5 5; opacity: 0; transition: opacity .35s; }
+.exp .back-t { font: 600 11px var(--font-mono); fill: var(--jx-2); text-anchor: middle; opacity: 0; transition: opacity .35s; }
+.exp.s5 .back, .exp.s5 .back-t { opacity: 1; }
+.exp.s5 .back { animation: dash10b .8s linear infinite; }
+@keyframes dash10b { to { stroke-dashoffset: -10; } }
+.exp .dev-wire { fill: none; stroke: #c9d7f2; stroke-width: 2; transition: stroke .3s; }
+.exp.s6 .dev-wire { stroke: var(--jx); }
+.exp .dev rect { fill: #ffffff; stroke: #c9d7f2; stroke-width: 1.5; transition: fill .3s, stroke .3s; }
+.exp .dev text { font: 800 15px var(--font-display); fill: #9fb3dc; text-anchor: middle; transition: fill .3s; }
+.exp.s6 .dev rect { fill: #eef3fc; stroke: var(--jx); } .exp.s6 .dev text { fill: var(--jx-2); }
+.exp.s6 .d2 rect, .exp.s6 .d2 text { transition-delay: .25s; }
+
+/* CPU vs GPU: one millisecond in slow motion */
+.duel-card { border-radius: 24px; border: 1px solid var(--line); background: var(--panel); padding: 28px; box-shadow: 0 12px 30px rgba(15,22,34,0.06); display: grid; gap: 26px; }
+.duel-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 18px 32px; }
+.nsel { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; }
+.nsel-lab { font: 600 0.75rem/1.2 var(--font-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--faint); }
+.nsel-btns { display: inline-flex; padding: 4px; border-radius: 999px; background: var(--panel-2); border: 1px solid var(--line); gap: 2px; }
+.nsel button { position: relative; overflow: hidden; font: 700 0.95rem/1 var(--font-mono); padding: 10px 18px; border-radius: 999px; border: 0; background: transparent; color: var(--muted); cursor: pointer; font-variant-numeric: tabular-nums; }
+.nsel button[aria-pressed="true"] { background: var(--ink); color: #ffffff; }
+.nsel button .tick { position: absolute; left: 14px; right: 14px; bottom: 4px; height: 2px; border-radius: 1px; background: rgba(255,255,255,0.55); transform-origin: left; transform: scaleX(0); }
+.vs { display: flex; align-items: baseline; gap: 12px; }
+.vs b { font: 800 clamp(2.6rem, 5vw, 3.6rem)/0.9 var(--font-display); letter-spacing: -0.045em; color: var(--rx); font-variant-numeric: tabular-nums; }
+.vs span { color: var(--muted); font-size: 0.95rem; max-width: 14ch; }
+.tp { width: 100%; height: auto; display: block; overflow: visible; }
+.tp-axis { stroke: #cdd5e1; stroke-width: 1.2; }
+.tp-gl { stroke: #e9edf3; stroke-width: 1; }
+.tp-tick { font: 500 13px var(--font-mono); fill: var(--faint); }
+.tp-title { font: 600 13px var(--font-mono); fill: var(--muted); letter-spacing: 0.04em; }
+.tp-line { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.tp-line.c { stroke: var(--rx); stroke-width: 4.5; }
+.tp-line.g { stroke: var(--jx); stroke-width: 3.5; }
+.tp-line.jc { stroke: var(--jx); stroke-width: 2.5; stroke-dasharray: 7 6; opacity: 0.65; }
+.tp-dot.c { fill: var(--rx); } .tp-dot.g { fill: var(--jx); } .tp-dot.jc { fill: var(--jx); opacity: 0.65; }
+.tp-head { stroke: #0f1622; stroke-width: 1.5; stroke-dasharray: 3 4; }
+.tp-lbl { font: 700 15px var(--font-display); }
+.tp-lbl.c { fill: var(--rx); } .tp-lbl.g { fill: var(--jx); } .tp-lbl.jc { fill: var(--jx); opacity: 0.75; }
+.tp-band { fill: var(--rx); opacity: 0.08; }
+.tp-band-t { font: 700 15px var(--font-display); fill: var(--rx); opacity: 0; transition: opacity 0.4s; }
+.tp-note { font: 700 14px var(--font-display); fill: #0f1622; }
+.tp-read { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 720px) { .tp-read { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.tp-read div { background: var(--panel-2); border-radius: 12px; padding: 10px 14px; min-width: 0; }
+.tp-read span { display: block; font: 600 0.72rem/1.2 var(--font-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--faint); }
+.tp-read span.rx { color: var(--rx); } .tp-read span.jx { color: var(--jx); }
+.tp-read b { display: block; font: 800 1.45rem/1.2 var(--font-display); font-variant-numeric: tabular-nums; margin-top: 4px; }
+.tp-read b.rx { color: var(--rx); } .tp-read b.jx { color: var(--jx); }
+.arena { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; }
+@media (max-width: 720px) { .arena { grid-template-columns: minmax(0, 1fr); } }
+.side { display: grid; gap: 10px; min-width: 0; }
+.side-h b { display: block; font: 800 1.15rem/1.1 var(--font-display); }
+.side-h span { display: block; color: var(--muted); font-size: 0.85rem; margin-top: 4px; min-height: 2.4em; }
+#ar-gpu, #ar-cpu { width: 100%; height: 210px; display: block; border-radius: 14px; background: var(--panel-2); }
+.side-n { display: flex; align-items: baseline; gap: 10px; }
+.side-n b { font: 800 1.9rem/1 var(--font-display); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.side-n span { color: var(--muted); font: 500 0.78rem/1.3 var(--font-mono); }
+.side-bar { height: 10px; border-radius: 5px; background: var(--line); overflow: hidden; }
+.side-bar i { display: block; height: 100%; width: 0; border-radius: 5px; }
+.side-bar i.jx { background: var(--jx); } .side-bar i.rx { background: var(--rx); }
+.ar-clock { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; }
+.ar-clock b { font: 700 1.2rem/1 var(--font-mono); font-variant-numeric: tabular-nums; min-width: 6.5ch; }
+.ar-clock span { color: var(--faint); font: 500 0.8rem/1.4 var(--font-mono); }
+.tl { display: grid; gap: 14px; }
+.tl-clock { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; }
+.tl-clock b { font: 700 1.3rem/1 var(--font-mono); font-variant-numeric: tabular-nums; min-width: 6.5ch; }
+.tl-clock span { color: var(--faint); font: 500 0.8rem/1.2 var(--font-mono); }
+.tl-row { display: grid; grid-template-columns: minmax(0, 10rem) minmax(0, 1fr) minmax(0, 7.5rem); gap: 18px; align-items: center; }
+.tl-row .who b { display: block; font: 800 1.3rem/1.1 var(--font-display); }
+.tl-row .who span { display: block; color: var(--muted); font-size: 0.8rem; margin-top: 3px; }
+#tl-gpu { width: 100%; height: 52px; display: block; }
+#tl-cpu { width: 100%; height: 100px; display: block; }
+.tl-n { text-align: right; }
+.tl-n b { display: block; font: 800 1.7rem/1 var(--font-display); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.tl-n span { color: var(--muted); font: 500 0.75rem/1.3 var(--font-mono); }
+.tl-axis { display: flex; justify-content: space-between; margin-left: calc(10rem + 18px); margin-right: calc(7.5rem + 18px); font: 500 0.72rem/1 var(--font-mono); color: var(--faint); }
+.tl-key { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 24px; color: var(--muted); font-size: 0.88rem; }
+.tl-key i { display: inline-block; width: 22px; height: 12px; border-radius: 4px; margin-right: 8px; vertical-align: -1px; }
+.tl-key i.jx { background: var(--jx); } .tl-key i.rx { background: var(--rx); }
+@media (max-width: 720px) {
+  .tl-row { grid-template-columns: minmax(0, 1fr) minmax(0, 6.5rem); }
+  .tl-row canvas { grid-column: 1 / -1; order: 3; }
+  .tl-axis { margin: 0; }
+}
+
+/* Craftax lanes */
+.lane .cw { position: relative; border-radius: 12px; overflow: hidden; border: 1px solid var(--line); background: #bfe0a4; aspect-ratio: 48 / 11; max-width: 100%; }
+.lane.rx .cw { box-shadow: 0 0 0 2px rgba(232,98,47,0.25); }
+.craft { width: 100%; height: 100%; display: block; image-rendering: pixelated; image-rendering: crisp-edges; }
+.lane .count .worlds { color: var(--ink); font-weight: 700; }
+.race-note { margin-top: 14px; color: var(--faint); font-size: 0.85rem; max-width: 80ch; }
+@media (max-width: 720px) { .lane { grid-template-columns: minmax(0, 1fr) minmax(0, 7rem); } .lane .cw { grid-column: 1 / -1; order: 3; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .imp *, .exp * { animation: none !important; transition: none !important; }
+}
+/* Hero figure: two lanes through one IR; the lanes take turns */
+.explain .sep { stroke: rgba(255,255,255,0.35); stroke-width: 1.5; stroke-dasharray: 4 5; fill: none; }
+.explain .ir-t { font: 800 38px var(--font-display); fill: #ffffff; text-anchor: middle; letter-spacing: -0.03em; }
+.explain .ir-s { font: 500 14px var(--font-mono); fill: rgba(255,255,255,0.85); text-anchor: middle; }
+.explain .ir-l { font: 600 15px var(--font-mono); fill: #ffffff; text-anchor: middle; }
+.explain .lbl { text-anchor: middle; }
+.explain .tall .lbl { text-anchor: start; }
+.explain .lane { animation: laneA 9s ease-in-out infinite; }
+.explain .lane.lb { animation-name: laneB; }
+@keyframes laneA { 0%, 44% { opacity: 1; } 50%, 94% { opacity: 0.25; } 100% { opacity: 1; } }
+@keyframes laneB { 0%, 44% { opacity: 0.25; } 50%, 94% { opacity: 1; } 100% { opacity: 0.25; } }
+.explain .pk { opacity: 0; filter: drop-shadow(0 0 6px rgba(15,22,34,0.25)); stroke: #ffffff; stroke-width: 2.5; transform-box: fill-box; transform-origin: center; }
+.explain .pa { animation: pkA 9s linear infinite backwards; }
+.explain .pb { animation: pkB 9s linear infinite backwards; }
+.explain .pk.d2 { animation-delay: 0.7s; }
+.explain .pa.v { animation-name: pkAv; } .explain .pb.v { animation-name: pkBv; }
+/* A packet runs to the IR, is absorbed (shrinks into its edge), the IR glows while it is
+   transformed, and a packet of the other colour leaves from the opposite edge. */
+@keyframes pkA {
+  0% { transform: translateX(0) scale(1); opacity: 0; fill: #2f62c9; }
+  3% { opacity: 1; }
+  15% { transform: translateX(170px) scale(1); opacity: 1; fill: #2f62c9; }
+  18% { transform: translateX(176px) scale(0.2); opacity: 0; fill: #2f62c9; }
+  18.1%, 23% { transform: translateX(444px) scale(0.2); opacity: 0; fill: #e8622f; }
+  26% { transform: translateX(450px) scale(1); opacity: 1; fill: #e8622f; }
+  38% { transform: translateX(620px) scale(1); opacity: 1; fill: #e8622f; }
+  41%, 100% { transform: translateX(620px) scale(1); opacity: 0; fill: #e8622f; } }
+@keyframes pkB {
+  0%, 50% { transform: translateX(0) scale(1); opacity: 0; fill: #e8622f; }
+  53% { opacity: 1; }
+  65% { transform: translateX(170px) scale(1); opacity: 1; fill: #e8622f; }
+  68% { transform: translateX(176px) scale(0.2); opacity: 0; fill: #e8622f; }
+  68.1%, 73% { transform: translateX(444px) scale(0.2); opacity: 0; fill: #2f62c9; }
+  76% { transform: translateX(450px) scale(1); opacity: 1; fill: #2f62c9; }
+  88% { transform: translateX(620px) scale(1); opacity: 1; fill: #2f62c9; }
+  91%, 100% { transform: translateX(620px) scale(1); opacity: 0; fill: #2f62c9; } }
+@keyframes pkAv {
+  0% { transform: translateY(0) scale(1); opacity: 0; fill: #2f62c9; }
+  3% { opacity: 1; }
+  15% { transform: translateY(96px) scale(1); opacity: 1; fill: #2f62c9; }
+  18% { transform: translateY(102px) scale(0.2); opacity: 0; fill: #2f62c9; }
+  18.1%, 23% { transform: translateY(258px) scale(0.2); opacity: 0; fill: #e8622f; }
+  26% { transform: translateY(264px) scale(1); opacity: 1; fill: #e8622f; }
+  38% { transform: translateY(360px) scale(1); opacity: 1; fill: #e8622f; }
+  41%, 100% { transform: translateY(360px) scale(1); opacity: 0; fill: #e8622f; } }
+@keyframes pkBv {
+  0%, 50% { transform: translateY(0) scale(1); opacity: 0; fill: #e8622f; }
+  53% { opacity: 1; }
+  65% { transform: translateY(96px) scale(1); opacity: 1; fill: #e8622f; }
+  68% { transform: translateY(102px) scale(0.2); opacity: 0; fill: #e8622f; }
+  68.1%, 73% { transform: translateY(258px) scale(0.2); opacity: 0; fill: #2f62c9; }
+  76% { transform: translateY(264px) scale(1); opacity: 1; fill: #2f62c9; }
+  88% { transform: translateY(360px) scale(1); opacity: 1; fill: #2f62c9; }
+  91%, 100% { transform: translateY(360px) scale(1); opacity: 0; fill: #2f62c9; } }
+.explain .core, .explain .tall > rect { animation: irGlow 9s ease-in-out infinite; }
+@keyframes irGlow {
+  0%, 16%, 27%, 66%, 77%, 100% { filter: brightness(1) saturate(1); }
+  20%, 70% { filter: brightness(1.18) saturate(1.25); } }
+@media (prefers-reduced-motion: reduce) { .explain .lane, .explain .pk, .explain .core, .explain .tall > rect { animation: none !important; } .explain .pk { opacity: 0; } }
+</style>
+
+<header class="nav">
+  <div class="wrap">
+    <a class="wordmark" href="#top">rux<b>la</b></a>
+    <div class="nav-actions">
+      <a class="btn" href="paper/ruxla.pdf">Paper</a>
+      <a class="btn" href="https://github.com/ymgaq/ruxla">GitHub</a>
+      <a class="btn primary" href="docs/">Docs</a>
+    </div>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero" aria-label="Introduction">
+    <canvas id="world" aria-hidden="true"></canvas>
+    <div class="wrap">
+      <div class="hero-top">
+        <div>
+          <span class="eyebrow">JAX &rarr; Rust &rarr; JAX</span>
+          <h1>Your JAX environments, <span class="rx">at native speed.</span></h1>
+          <p class="sub">ruxla compiles existing JAX environments to native code, unchanged. And it brings Rust environments back into JAX.</p>
+          <div class="actions">
+            <a class="btn primary" href="docs/getting-started/quickstart/">Get started</a>
+            <a class="btn" href="#worlds">See it run</a>
+          </div>
+        </div>
+        <div class="chips">
+          <div class="chip"><b class="num" data-to="11.2" data-dec="1">11.2&times;</b><span>faster than JAX on one CPU core</span></div>
+          <div class="chip"><b class="num" data-to="228" data-dec="0">228&times;</b><span>faster on Craftax</span></div>
+          <div class="chip"><b class="num" data-to="238" data-dec="0">238</b><span>JAX environments, no rewrite</span></div>
+        </div>
+      </div>
+      <figure class="explain" aria-labelledby="explain-cap">
+        <div class="cap"><b id="explain-cap">What ruxla does</b><span>one IR, two directions</span></div>
+        <svg class="wide" viewBox="0 0 1120 300" role="img" aria-label="Two directions through one IR. A JAX environment is imported into the ruxla IR, optimized and emitted as Rust, and compiled to native code. A Rust environment is traced into the same IR and exported into JAX as one primitive that jit, vmap and grad treat like their own.">
+          <defs><linearGradient id="coreGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e8622f"/><stop offset="1" stop-color="#2f62c9"/></linearGradient></defs>
+          <rect class="core" x="420" y="20" width="280" height="260" rx="30"/>
+          <path class="sep" d="M444,118 H676 M444,196 H676"/>
+          <text class="ir-t" x="560" y="166">ruxla IR</text>
+          <text class="ir-s" x="560" y="186">JAX's primitives and rules</text>
+          <g class="lane la">
+            <path class="wire" d="M250,80 H420 M700,80 H870"/>
+            <path class="flow j" d="M250,80 H420"/><path class="flow r" d="M700,80 H870"/>
+            <rect class="node j" x="0" y="30" width="250" height="100" rx="18"/>
+            <text class="t1" x="24" y="68">JAX environment</text>
+            <text class="t2" x="24" y="94">gymnax · Pgx · Jumanji</text>
+            <text class="t2" x="24" y="114">Craftax · Brax · Waymax</text>
+            <text class="lbl" x="335" y="66" style="fill: var(--jx)">IMPORT</text>
+            <text class="ir-l" x="560" y="74">optimize</text>
+            <text class="ir-l" x="560" y="98">emit Rust</text>
+            <text class="lbl" x="785" y="66" style="fill: var(--rx)">COMPILE</text>
+            <rect class="node r" x="870" y="30" width="250" height="100" rx="18"/>
+            <text class="t1" x="894" y="68">Native code</text>
+            <text class="t2" x="894" y="94">compiled by rustc</text>
+            <text class="t2" x="894" y="114">no Python, no XLA</text>
+            <circle class="pk pa" cx="250" cy="80" r="8"/>
+            <circle class="pk pa d2" cx="250" cy="80" r="8"/>
+          </g>
+          <g class="lane lb">
+            <path class="wire" d="M250,220 H420 M700,220 H870"/>
+            <path class="flow r" d="M250,220 H420"/><path class="flow j" d="M700,220 H870"/>
+            <rect class="node r" x="0" y="170" width="250" height="100" rx="18"/>
+            <text class="t1" x="24" y="208">Rust environment</text>
+            <text class="t2" x="24" y="234">an API like jax.numpy</text>
+            <text class="t2" x="24" y="254">generic over a backend</text>
+            <text class="lbl" x="335" y="206" style="fill: var(--rx)">TRACE</text>
+            <text class="ir-l" x="560" y="226">vmap · grad</text>
+            <text class="ir-l" x="560" y="250">lower to XLA</text>
+            <text class="lbl" x="785" y="206" style="fill: var(--jx)">EXPORT</text>
+            <rect class="node j" x="870" y="170" width="250" height="100" rx="18"/>
+            <text class="t1" x="894" y="208">Inside JAX</text>
+            <text class="t2" x="894" y="234">one primitive</text>
+            <text class="t2" x="894" y="254">under jit · vmap · grad</text>
+            <circle class="pk pb" cx="250" cy="220" r="8"/>
+            <circle class="pk pb d2" cx="250" cy="220" r="8"/>
+          </g>
+        </svg>
+        <svg class="tall" viewBox="0 0 360 560" role="img" aria-label="Two directions through one IR: a JAX environment is imported and compiled to native code; a Rust environment is traced and exported into JAX.">
+          <defs><linearGradient id="coreGradT" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e8622f"/><stop offset="1" stop-color="#2f62c9"/></linearGradient></defs>
+          <rect x="6" y="196" width="348" height="168" rx="24" fill="url(#coreGradT)"/>
+          <path class="sep" d="M180,282 V350"/>
+          <text class="ir-t" x="180" y="240" style="font-size:30px">ruxla IR</text>
+          <text class="ir-s" x="180" y="262" style="font-size:12px">JAX's primitives and rules</text>
+          <g class="lane la">
+            <path class="wire" d="M90,100 V196 M90,364 V460"/>
+            <path class="flow j" d="M90,100 V196"/><path class="flow r" d="M90,364 V460"/>
+            <rect class="node j" x="6" y="10" width="168" height="90" rx="14"/>
+            <text class="t1" x="20" y="42">JAX env</text><text class="t2" x="20" y="64">gymnax · Pgx</text><text class="t2" x="20" y="82">Craftax · Brax</text>
+            <text class="lbl" x="100" y="152" style="fill: var(--jx)">IMPORT</text>
+            <text class="ir-l" x="90" y="306" style="font-size:12px">optimize</text>
+            <text class="ir-l" x="90" y="326" style="font-size:12px">emit Rust</text>
+            <text class="lbl" x="100" y="416" style="fill: var(--rx)">COMPILE</text>
+            <rect class="node r" x="6" y="460" width="168" height="90" rx="14"/>
+            <text class="t1" x="20" y="492">Native code</text><text class="t2" x="20" y="514">rustc</text><text class="t2" x="20" y="532">no Python</text>
+            <circle class="pk pa v" cx="90" cy="100" r="7"/>
+          </g>
+          <g class="lane lb">
+            <path class="wire" d="M270,100 V196 M270,364 V460"/>
+            <path class="flow r" d="M270,100 V196"/><path class="flow j" d="M270,364 V460"/>
+            <rect class="node r" x="186" y="10" width="168" height="90" rx="14"/>
+            <text class="t1" x="200" y="42">Rust env</text><text class="t2" x="200" y="64">jax.numpy-like</text><text class="t2" x="200" y="82">any backend</text>
+            <text class="lbl" x="280" y="152" style="fill: var(--rx)">TRACE</text>
+            <text class="ir-l" x="270" y="306" style="font-size:12px">vmap · grad</text>
+            <text class="ir-l" x="270" y="326" style="font-size:12px">lower to XLA</text>
+            <text class="lbl" x="280" y="416" style="fill: var(--jx)">EXPORT</text>
+            <rect class="node j" x="186" y="460" width="168" height="90" rx="14"/>
+            <text class="t1" x="200" y="492">Inside JAX</text><text class="t2" x="200" y="514">one primitive</text><text class="t2" x="200" y="532">jit · vmap · grad</text>
+            <circle class="pk pb v" cx="270" cy="100" r="7"/>
+          </g>
+        </svg>
+      </figure>
+    </div>
+    <p class="world-cap">Background: 48 &times; 48 cells, the size of a Craftax level, each one an environment stepping.</p>
+  </section>
+
+  <section class="band" id="worlds">
+    <div class="wrap">
+      <div class="head">
+        <span class="eyebrow">Brax / MJX &middot; Waymax &middot; Craftax</span>
+        <h2>Robots, games and driving, imported whole.</h2>
+        <p>Three JAX environments with thousands of operations per step, running as native code. No Python, no XLA at run time.</p>
+      </div>
+      <div class="worlds">
+        <figure class="world dark">
+          <div class="screen"><video src="media/go2-backflip.mp4" poster="media/go2-backflip.jpg" autoplay muted loop playsinline preload="metadata" aria-label="Unitree Go2 doing a backflip and landing"></video></div>
+          <figcaption><b>Brax / MJX</b><span>A Go2 backflip: MJX physics and a trained policy, in closed loop.</span>
+            <dl><div><dt>1 core</dt><dd>2.0k steps/s</dd></div><div><dt>16 cores</dt><dd>24k steps/s</dd></div></dl></figcaption>
+        </figure>
+        <figure class="world">
+          <div class="screen"><video src="media/waymax.mp4" poster="media/waymax.jpg" autoplay muted loop playsinline preload="metadata" aria-label="Waymax, cars driving through an intersection"></video></div>
+          <figcaption><b>Waymax</b><span>128 road users on a recorded scene. <em>6&times; JAX</em></span>
+            <dl><div><dt>1 core</dt><dd>35 steps/s</dd></div><div><dt>16 cores</dt><dd>168 steps/s</dd></div></dl></figcaption>
+        </figure>
+        <figure class="world dark">
+          <div class="screen"><video src="media/craftax.mp4" poster="media/craftax.jpg" autoplay muted loop playsinline preload="metadata" aria-label="Craftax, an agent exploring a generated world"></video></div>
+          <figcaption><b>Craftax</b><span>Nine generated levels, mobs, crafting. <em>228&times; JAX</em></span>
+            <dl><div><dt>1 core</dt><dd>106k steps/s</dd></div><div><dt>16 cores</dt><dd>909k steps/s</dd></div></dl></figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="band alt" id="import">
+    <div class="wrap">
+      <div class="head-row">
+      <div class="head">
+        <span class="eyebrow">JAX &rarr; native</span>
+        <h2>Import, don't rewrite.</h2>
+        <p>Give ruxla the jaxpr of an environment you already have. It comes back as Rust, compiled ahead of time, on the same trajectories.</p>
+      </div>
+        <div class="big-claim">
+          <div><b class="rx">5&ndash;11&times;</b><span>faster than JAX on the CPU, across 71 environments</span></div>
+        </div>
+      </div>
+      <div class="pipe">
+        <svg class="imp" id="imp-anim" viewBox="0 0 1120 330" role="img" aria-label="Importing a JAX environment: its jaxpr is traced into the ruxla IR, optimized (selects become branches, operations are fused, updates happen in place), emitted as Rust and compiled to native code that matches JAX step for step">
+          <!-- source: the JAX environment -->
+          <rect class="card src" x="0" y="20" width="300" height="230" rx="20"/>
+          <rect class="hl" x="14" y="76" width="272" height="22" rx="6"/>
+          <text class="t-sm" x="26" y="54">env.py &middot; JAX</text>
+          <text class="code" x="26" y="92"><tspan class="k">def</tspan> step(key, state, action):</text>
+          <text class="code" x="26" y="116">  state = move(state, action)</text>
+          <text class="code" x="26" y="140">  done = is_over(state)</text>
+          <text class="code" x="26" y="164">  state = jnp.where(done,</text>
+          <text class="code" x="26" y="188">      reset(key), state)</text>
+          <text class="code" x="26" y="212">  <tspan class="k">return</tspan> obs(state), ...</text>
+          <g class="cc c1"><rect x="30" y="266" width="240" height="28" rx="14"/><text x="150" y="285">&#9312; jax.make_jaxpr(env.step)</text></g>
+
+          <!-- trace: equations flow into the IR -->
+          <path class="wire" d="M300,135 L430,135"/>
+          <circle class="tok jx" cx="303" cy="135" r="5" style="animation-delay:0s"/>
+          <circle class="tok jx" cx="303" cy="135" r="5" style="animation-delay:0.3s"/>
+          <circle class="tok jx" cx="303" cy="135" r="5" style="animation-delay:0.6s"/>
+
+          <!-- the IR and its passes -->
+          <rect class="card ir" x="430" y="20" width="260" height="230" rx="22"/>
+          <text class="t-big" x="560" y="52" text-anchor="middle">ruxla IR</text>
+          <text class="t-sm" x="560" y="72" text-anchor="middle" style="font-size:12px">jaxpr &middot; 128 primitives</text>
+          <path class="e" d="M510,116 L548,172"/>
+          <path class="e" d="M610,116 L610,132"/>
+          <path class="e" d="M610,156 L572,172"/>
+          <path class="e" d="M560,196 L560,216"/>
+          <rect class="hull" x="566" y="86" width="100" height="76" rx="10"/>
+          <text class="hull-t" x="681" y="124" transform="rotate(-90 681 124)">fused</text>
+          <g class="n n1" style="transition-delay:0.5s"><rect x="472" y="92" width="76" height="24" rx="7"/><text x="510" y="108">gather</text></g>
+          <g class="n n2" style="transition-delay:0.8s"><rect x="574" y="92" width="72" height="24" rx="7"/><text x="610" y="108">mul</text></g>
+          <g class="n n3" style="transition-delay:1.1s"><rect x="574" y="132" width="72" height="24" rx="7"/><text x="610" y="148">add</text></g>
+          <g class="n n4" style="transition-delay:1.4s"><rect x="506" y="172" width="108" height="24" rx="7"/><text class="a" x="560" y="188">select_n</text><text class="b" x="560" y="188">if / else</text></g>
+          <g class="n n5" style="transition-delay:1.7s"><rect x="506" y="216" width="108" height="24" rx="7"/><text x="560" y="232">scatter</text><text class="tag" x="620" y="232">in place</text></g>
+          <g class="pc p1"><rect x="430" y="266" width="96" height="28" rx="14"/><text x="478" y="285">&#9313; branch</text></g>
+          <g class="pc p2"><rect x="532" y="266" width="70" height="28" rx="14"/><text x="567" y="285">fuse</text></g>
+          <g class="pc p3"><rect x="608" y="266" width="82" height="28" rx="14"/><text x="649" y="285">in place</text></g>
+
+          <!-- emit: Rust flows out -->
+          <path class="wire" d="M690,135 L820,135"/>
+          <circle class="tok rx" cx="693" cy="135" r="5" style="animation-delay:0s"/>
+          <circle class="tok rx" cx="693" cy="135" r="5" style="animation-delay:0.3s"/>
+          <circle class="tok rx" cx="693" cy="135" r="5" style="animation-delay:0.6s"/>
+
+          <!-- the generated Rust, compiled -->
+          <rect class="card out" x="820" y="20" width="300" height="230" rx="20"/>
+          <text class="t-sm" x="846" y="54">env.rs &middot; generated</text>
+          <g class="chipicon"><rect x="1070" y="38" width="28" height="28" rx="5"/><rect class="die" x="1077" y="45" width="14" height="14" rx="2"/><path d="M1076,34 v4 M1084,34 v4 M1092,34 v4 M1076,66 v4 M1084,66 v4 M1092,66 v4 M1066,44 h4 M1066,52 h4 M1066,60 h4 M1098,44 h4 M1098,52 h4 M1098,60 h4"/></g>
+          <text class="code rl" x="846" y="92" style="transition-delay:0.05s"><tspan class="k">fn</tspan> step(s: &amp;<tspan class="k">mut</tspan> State, a, key) {</text>
+          <text class="code rl" x="846" y="116" style="transition-delay:0.3s">    <tspan class="k">if</tspan> done(s) {</text>
+          <text class="code rl" x="846" y="140" style="transition-delay:0.55s">        *s = reset(key);</text>
+          <text class="code rl" x="846" y="164" style="transition-delay:0.8s">    } <tspan class="k">else</tspan> {</text>
+          <text class="code rl" x="846" y="188" style="transition-delay:1.05s">        move_in_place(s, a);</text>
+          <text class="code rl" x="846" y="212" style="transition-delay:1.3s">    }</text>
+          <text class="code rl" x="846" y="236" style="transition-delay:1.5s">}</text>
+          <g class="cc c3"><rect x="820" y="266" width="150" height="28" rx="14"/><text x="895" y="285">&#9314; rustc &rarr; native</text></g>
+          <g class="cc ok"><rect x="978" y="266" width="142" height="28" rx="14"/><text x="1049" y="285">&#10003; matches JAX</text></g>
+
+          <rect class="prog-bg" x="0" y="318" width="1120" height="3" rx="1.5"/>
+          <rect class="prog-fill" x="0" y="318" width="1120" height="3" rx="1.5"/>
+        </svg>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" id="race">
+    <div class="wrap">
+      <div class="head">
+        <span class="eyebrow">Craftax &middot; one CPU core</span>
+        <h2>The same world, 228 times faster.</h2>
+        <p>Both lanes run the same open-world survival game on one core, live, at their measured speeds.</p>
+      </div>
+      <div class="race" id="race-lanes">
+        <div class="lane jx">
+          <div class="who"><b class="jx">JAX</b><span>XLA on one core</span></div>
+          <div class="cw"><canvas class="craft" width="480" height="110" aria-label="A Craftax-like world stepped by JAX"></canvas></div>
+          <div class="count"><span id="c-jax">0</span><small>468 steps/s</small><small class="worlds" id="w-jax">world 1</small></div>
+        </div>
+        <div class="lane rx">
+          <div class="who"><b class="rx">ruxla</b><span>imported, native</span></div>
+          <div class="cw"><canvas class="craft" width="480" height="110" aria-label="The same world stepped by ruxla"></canvas></div>
+          <div class="count"><span id="c-rx">0</span><small>106,500 steps/s</small><small class="worlds" id="w-rx">world 1</small></div>
+        </div>
+      </div>
+      <p class="race-note">An abstract Craftax: the agent gathers wood, builds a table and mines stone and ore until night falls and a new world is generated. Both lanes are shown 400 times slower than real time, so that the JAX lane moves at all; the counters run at the measured speeds.</p>
+      <div class="race-foot">
+        <span class="x">228&times;</span>
+        <p>A new Craftax world is generated only when an episode ends. Batched JAX code computes it on every step; ruxla's compiler turns it back into a branch.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="band alt" id="gpu">
+    <div class="wrap">
+      <div class="head">
+        <span class="eyebrow">CPU vs GPU</span>
+        <h2>16 CPU cores against an RTX 5090.</h2>
+        <p>Environment steps per second as the batch grows. Up to about ten thousand environments, ruxla on 16 CPU cores is ahead of JAX on the GPU, by hundreds of times with a single environment.</p>
+      </div>
+      <div class="duel-card" id="duel">
+        <svg class="tp" id="tp" viewBox="0 0 900 430" role="img" aria-label="Environment steps per second against the number of environments, up to about 65,000: ruxla on 16 CPU cores is ahead of JAX on an RTX 5090 up to about ten thousand environments.">
+          <defs><clipPath id="tp-clip"><rect id="tp-reveal" x="0" y="0" width="0" height="430"/></clipPath></defs>
+          <g id="tp-grid"></g>
+          <rect id="tp-band" class="tp-band" x="80" y="24" width="0" height="348"/>
+          <text id="tp-band-t" class="tp-band-t" x="90" y="48">ruxla on the CPU is faster</text>
+          <g clip-path="url(#tp-clip)">
+            <path id="tp-jc" class="tp-line jc" d=""/>
+            <path id="tp-g" class="tp-line g" d=""/>
+            <path id="tp-c" class="tp-line c" d=""/>
+            <g id="tp-dots"></g>
+          </g>
+          <line id="tp-head" class="tp-head" y1="24" y2="372"/>
+          <g id="tp-lab"></g>
+        </svg>
+        <div class="tp-read" aria-live="polite">
+          <div><span>environments</span><b id="tp-n">1</b></div>
+          <div><span class="rx">ruxla, 16 CPU cores</span><b class="rx" id="tp-vc">&ndash;</b></div>
+          <div><span class="jx">JAX, RTX 5090</span><b class="jx" id="tp-vg">&ndash;</b></div>
+          <div><span>faster</span><b id="tp-r">&ndash;</b></div>
+        </div>
+      </div>
+      <p class="duel-note">Geometric mean of environment steps per second over the 58 environments of gymnax, Pgx and Jumanji measured at every batch size. ruxla runs the imported environments on an AMD Ryzen 9 9950X (one thread up to 64 environments, 16 beyond); JAX runs the originals on an NVIDIA RTX 5090 (solid) and on the same CPU (dashed). The GPU wins large batches of rigid-body physics.</p>
+    </div>
+  </section>
+
+  <section class="band" id="export">
+    <div class="wrap export">
+      <div>
+        <div class="head" style="margin-bottom: 30px">
+          <span class="eyebrow">Rust &rarr; JAX</span>
+          <h2>Write it in Rust. Train it in JAX.</h2>
+          <p>An environment written with ruxla becomes a JAX primitive that jit, vmap and grad treat like their own, on CPU or GPU.</p>
+        </div>
+        <div class="points">
+          <div><b>1.0&times;</b><span>the speed of the same environment written in JAX</span></div>
+          <div><b class="rx">1.5&times;</b><span>faster on the CPU, when Rust lets you use a better algorithm</span></div>
+        </div>
+      </div>
+      <svg class="exp" id="exp-anim" viewBox="0 0 560 448" role="img" aria-label="Exporting a Rust environment: it is traced into a .ruxlapkg package, loaded into a JAX program as the primitive ruxla_call, compiled by XLA under jit, batched by vmap, differentiated by grad, and run on CPU or GPU">
+        <defs>
+          <marker id="exp-arrow" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f62c9"/></marker>
+        </defs>
+        <!-- Rust source -->
+        <rect class="box src" x="0" y="20" width="250" height="176" rx="18"/>
+        <text class="t-sm" x="20" y="48">cartpole.rs &middot; Rust</text>
+        <text class="code" x="20" y="80"><tspan class="k">fn</tspan> step_env&lt;<tspan class="gen">B: Backend</tspan>&gt;(</text>
+        <text class="code" x="20" y="102">  &amp;self, s: &amp;State&lt;B&gt;, a,</text>
+        <text class="code" x="20" y="124">) -&gt; Transition&lt;B, ..&gt; {</text>
+        <text class="code" x="20" y="146">  <tspan class="k">let</tspan> x = s.x + DT * s.v;</text>
+        <text class="code" x="20" y="168">  ...</text>
+
+        <!-- trace into a package -->
+        <path class="wire" d="M125,196 L125,236"/>
+        <path class="flow tr" d="M125,196 L125,236"/>
+        <text class="t-sm" x="137" y="221" style="font-size:11px">trace &middot; B = Trace</text>
+        <g class="pkg0">
+          <rect x="40" y="236" width="170" height="70" rx="16"/>
+          <text class="pk" x="125" y="258">.ruxlapkg</text>
+          <path class="ge" d="M78,286 L108,276 L140,290 L172,280"/>
+          <circle class="gn" cx="78" cy="286" r="5" style="transition-delay:0.7s"/>
+          <circle class="gn" cx="108" cy="276" r="5" style="transition-delay:0.9s"/>
+          <circle class="gn" cx="140" cy="290" r="5" style="transition-delay:1.1s"/>
+          <circle class="gn" cx="172" cy="280" r="5" style="transition-delay:1.3s"/>
+        </g>
+        <text class="t-sm" x="125" y="328" text-anchor="middle" style="font-size:11px">reset &middot; step &middot; default_params</text>
+        <g class="fly"><rect x="95" y="258" width="60" height="26" rx="8"/><text x="125" y="275">pkg</text></g>
+
+        <!-- the JAX program -->
+        <rect class="jaxbox" x="290" y="20" width="270" height="410" rx="24"/>
+        <text class="t-big" x="425" y="54" text-anchor="middle" style="fill: var(--jx-2)">JAX program</text>
+        <rect class="pyhl l1" x="298" y="70" width="254" height="20" rx="5"/>
+        <rect class="pyhl l2" x="298" y="92" width="254" height="20" rx="5"/>
+        <rect class="pyhl l3" x="298" y="114" width="254" height="20" rx="5"/>
+        <text class="py" x="306" y="85">env = ruxla.load_env(pkg)</text>
+        <text class="py" x="306" y="107">f = jax.jit(jax.vmap(env.step))</text>
+        <text class="py" x="306" y="129">g = jax.grad(loss)</text>
+        <g class="badge b1"><rect x="322" y="148" width="62" height="26" rx="8"/><text x="353" y="166">jit</text></g>
+        <g class="badge b2"><rect x="390" y="148" width="70" height="26" rx="8"/><text x="425" y="166">vmap</text></g>
+        <g class="badge b3"><rect x="466" y="148" width="62" height="26" rx="8"/><text x="497" y="166">grad</text></g>
+        <rect class="jitframe" x="316" y="188" width="218" height="156" rx="14"/>
+        <text class="jit-t" x="526" y="205">compiled by XLA</text>
+        <rect class="stack s-b" x="372" y="224" width="130" height="48" rx="10"/>
+        <rect class="stack s-a" x="366" y="230" width="130" height="48" rx="10"/>
+        <path class="io" d="M324,260 L358,260"/>
+        <path class="io" d="M492,260 L526,260"/>
+        <rect class="callbox" x="360" y="236" width="130" height="48" rx="10"/>
+        <text class="call-t" x="425" y="265">ruxla_call</text>
+        <path class="back" d="M476,294 C455,322 395,322 374,294" marker-end="url(#exp-arrow)"/>
+        <text class="back-t" x="425" y="336">&part; backward</text>
+        <path class="dev-wire" d="M425,344 L425,358 M372,358 L478,358 M372,358 L372,372 M478,358 L478,372"/>
+        <g class="dev d1"><rect x="322" y="372" width="100" height="36" rx="10"/><text x="372" y="395">CPU</text></g>
+        <g class="dev d2"><rect x="428" y="372" width="100" height="36" rx="10"/><text x="478" y="395">GPU</text></g>
+
+        <rect class="prog-bg" x="0" y="442" width="560" height="3" rx="1.5"/>
+        <rect class="prog-fill" x="0" y="442" width="560" height="3" rx="1.5"/>
+      </svg>
+    </div>
+  </section>
+
+  <section class="band alt" id="torch">
+    <div class="wrap">
+      <div class="head-row">
+      <div class="head">
+        <span class="eyebrow">JAX env &rarr; PyTorch agent</span>
+        <h2>Call it from PyTorch.</h2>
+        <p>The JAX environment runs on the CPU cores. Your PyTorch agent stays on the GPU.</p>
+      </div>
+        <div class="big-claim">
+          <div><b class="rx">3&times;</b><span>sooner to the target return on Craftax</span></div>
+        </div>
+      </div>
+      <div class="pt-card" id="tt">
+        <svg class="pt-loop" viewBox="0 0 560 300" role="img" aria-label="The training loop: ruxla steps Craftax, imported from JAX, on 16 CPU cores and sends observations to a PyTorch PPO agent on the GPU, which sends actions back.">
+          <rect class="pt-box cpu" x="8" y="34" width="214" height="232" rx="20"/>
+          <text class="pt-h rx" x="115" y="22" text-anchor="middle">CPU &middot; 16 cores</text>
+          <g class="pt-cores">
+            <rect x="34" y="58" width="36" height="36" rx="8" style="animation-delay:0s"/><rect x="78" y="58" width="36" height="36" rx="8" style="animation-delay:.1s"/><rect x="122" y="58" width="36" height="36" rx="8" style="animation-delay:.2s"/><rect x="166" y="58" width="36" height="36" rx="8" style="animation-delay:.3s"/>
+            <rect x="34" y="102" width="36" height="36" rx="8" style="animation-delay:.4s"/><rect x="78" y="102" width="36" height="36" rx="8" style="animation-delay:.5s"/><rect x="122" y="102" width="36" height="36" rx="8" style="animation-delay:.6s"/><rect x="166" y="102" width="36" height="36" rx="8" style="animation-delay:.7s"/>
+            <rect x="34" y="146" width="36" height="36" rx="8" style="animation-delay:.8s"/><rect x="78" y="146" width="36" height="36" rx="8" style="animation-delay:.9s"/><rect x="122" y="146" width="36" height="36" rx="8" style="animation-delay:1s"/><rect x="166" y="146" width="36" height="36" rx="8" style="animation-delay:1.1s"/>
+            <rect x="34" y="190" width="36" height="36" rx="8" style="animation-delay:1.2s"/><rect x="78" y="190" width="36" height="36" rx="8" style="animation-delay:1.3s"/><rect x="122" y="190" width="36" height="36" rx="8" style="animation-delay:1.4s"/><rect x="166" y="190" width="36" height="36" rx="8" style="animation-delay:1.5s"/>
+          </g>
+          <text class="pt-cap" x="115" y="252" text-anchor="middle">Craftax &middot; ruxla.VecEnv</text>
+
+          <rect class="pt-box gpu" x="338" y="34" width="214" height="232" rx="20"/>
+          <text class="pt-h jx" x="445" y="22" text-anchor="middle">GPU &middot; PyTorch</text>
+          <g class="pt-nn">
+            <path d="M380,90 L445,70 M380,90 L445,120 M380,90 L445,170 M380,150 L445,70 M380,150 L445,120 M380,150 L445,170 M380,210 L445,120 M380,210 L445,170 M380,210 L445,70 M445,70 L510,110 M445,120 L510,110 M445,170 L510,110 M445,70 L510,170 M445,120 L510,170 M445,170 L510,170"/>
+            <circle cx="380" cy="90" r="9"/><circle cx="380" cy="150" r="9"/><circle cx="380" cy="210" r="9"/>
+            <circle cx="445" cy="70" r="9"/><circle cx="445" cy="120" r="9"/><circle cx="445" cy="170" r="9"/>
+            <circle cx="510" cy="110" r="9"/><circle cx="510" cy="170" r="9"/>
+          </g>
+          <text class="pt-cap" x="445" y="252" text-anchor="middle">PPO agent &middot; CleanRL</text>
+
+          <path id="pt-obs" class="pt-wire" d="M222,112 C262,112 298,112 338,112"/>
+          <path id="pt-act" class="pt-wire" d="M338,188 C298,188 262,188 222,188"/>
+          <text class="pt-lab rx" x="280" y="100" text-anchor="middle">observations</text>
+          <text class="pt-lab jx" x="280" y="210" text-anchor="middle">actions</text>
+          <circle class="pt-pkt rx" r="6"><animateMotion dur="1.2s" repeatCount="indefinite"><mpath href="#pt-obs"/></animateMotion></circle>
+          <circle class="pt-pkt rx" r="6"><animateMotion dur="1.2s" begin="0.6s" repeatCount="indefinite"><mpath href="#pt-obs"/></animateMotion></circle>
+          <circle class="pt-pkt jx" r="6"><animateMotion dur="1.2s" begin="0.3s" repeatCount="indefinite"><mpath href="#pt-act"/></animateMotion></circle>
+          <circle class="pt-pkt jx" r="6"><animateMotion dur="1.2s" begin="0.9s" repeatCount="indefinite"><mpath href="#pt-act"/></animateMotion></circle>
+        </svg>
+        <div class="pt-side">
+          <div class="tt-top"><span class="eyebrow">time to the target return</span><span class="tt-clock" id="tt-clock">0 s</span></div>
+          <div class="tt-env">
+            <h3>Craftax Classic <b class="pt-x">&times;3.4</b></h3>
+            <div class="tt-row rx" data-t="23.7"><span class="tt-who rx">ruxla</span><div class="tt-track"><div class="tt-fill"></div></div><span class="tt-t">24 s</span></div>
+            <div class="tt-row jx" data-t="80.7"><span class="tt-who jx">JAX on GPU</span><div class="tt-track"><div class="tt-fill"></div></div><span class="tt-t">81 s</span></div>
+          </div>
+          <div class="tt-env">
+            <h3>Craftax <b class="pt-x">&times;3.0</b></h3>
+            <div class="tt-row rx" data-t="13.7"><span class="tt-who rx">ruxla</span><div class="tt-track"><div class="tt-fill"></div></div><span class="tt-t">14 s</span></div>
+            <div class="tt-row jx" data-t="41.6"><span class="tt-who jx">JAX on GPU</span><div class="tt-track"><div class="tt-fill"></div></div><span class="tt-t">42 s</span></div>
+          </div>
+          <pre class="tt-code">envs = ruxla.compile_env(<span class="s">"craftax:..."</span>).vec_env(num_envs=<span class="s">64</span>)
+obs = torch.from_numpy(envs.reset()).cuda()</pre>
+        </div>
+      </div>
+      <p class="duel-note">PPO (CleanRL) in PyTorch on an RTX 5090 with 64 environments, five seeds; JAX steps the same environments on the GPU and hands them over with DLPack. Lighter games gain 1.2&ndash;1.5&times;; an agent written in JAX trains fastest in a fused GPU loop.</p>
+    </div>
+  </section>
+
+  <div class="marquee" aria-label="Environment suites that run unchanged">
+    <div class="row">
+      <span><em>gymnax</em> 25</span><span><em>Pgx</em> 20</span><span><em>Jumanji</em> 26</span><span><em>Craftax</em></span><span><em>Waymax</em></span><span><em>Brax</em> MJX</span><span><em>MuJoCo Playground</em></span><span><em>NAVIX</em> 83</span><span><em>XLand-MiniGrid</em> 44</span><span><em>JaxMARL</em> 24</span>
+      <span aria-hidden="true"><em>gymnax</em> 25</span><span aria-hidden="true"><em>Pgx</em> 20</span><span aria-hidden="true"><em>Jumanji</em> 26</span><span aria-hidden="true"><em>Craftax</em></span><span aria-hidden="true"><em>Waymax</em></span><span aria-hidden="true"><em>Brax</em> MJX</span><span aria-hidden="true"><em>MuJoCo Playground</em></span><span aria-hidden="true"><em>NAVIX</em> 83</span><span aria-hidden="true"><em>XLand-MiniGrid</em> 44</span><span aria-hidden="true"><em>JaxMARL</em> 24</span>
+    </div>
+  </div>
+
+  <section class="band" id="code">
+    <div class="wrap">
+      <div class="head">
+        <span class="eyebrow">Code</span>
+        <h2>Both directions, a few lines each.</h2>
+      </div>
+      <div class="tabs" role="tablist" aria-label="Direction">
+        <button role="tab" id="tab-a" aria-selected="true" aria-controls="pane-a">Rust &rarr; JAX</button>
+        <button role="tab" id="tab-b" aria-selected="false" aria-controls="pane-b">JAX &rarr; native</button>
+      </div>
+      <div class="codebox" role="tabpanel" id="pane-a" aria-labelledby="tab-a">
+<pre><span class="c">// Rust (cargo add ruxla): write once, generic over the backend</span>
+ruxla::env::export(&amp;CartPole, <span class="s">"cartpole.ruxlapkg"</span>)?;
+
+<span class="c"># Python (pip install "ruxla[jax]"): use it inside JAX</span>
+env = ruxla.load_env(<span class="s">"cartpole.ruxlapkg"</span>)
+step = jax.jit(jax.vmap(env.step))
+obs, state, reward, terminated, truncated, info = step(keys, state, actions)</pre>
+      </div>
+      <div class="codebox" role="tabpanel" id="pane-b" aria-labelledby="tab-b" hidden>
+<pre><span class="c"># Python (pip install "ruxla[jax]", and cargo for the compiler):</span>
+<span class="c"># export an existing JAX environment, compile it to native code, step it</span>
+envs = ruxla.compile_env(<span class="s">"gymnax:Breakout-MinAtar"</span>).vec_env(num_envs=<span class="s">64</span>)
+obs = envs.reset()
+obs, reward, terminated, truncated, info = envs.step(actions)
+
+<span class="c"># Rust (cargo add --build ruxla-build): the same in a build script</span>
+ruxla_build::compile_envs(<span class="s">"envs"</span>);</pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="cta">
+    <div class="wrap">
+      <h2>Keep JAX. <span class="rx">Run anywhere.</span></h2>
+      <pre class="install"><span class="c">$</span> pip install ruxla
+<span class="c">$</span> cargo add ruxla</pre>
+      <div class="actions">
+        <a class="btn primary" href="docs/getting-started/installation/">Install ruxla</a>
+        <a class="btn" href="docs/benchmarks/">Benchmarks</a>
+        <a class="btn" href="paper/ruxla.pdf">Paper</a>
+        <a class="btn" href="https://github.com/ymgaq/ruxla">GitHub</a>
+        <a class="btn" href="https://pypi.org/project/ruxla/">PyPI</a>
+        <a class="btn" href="https://crates.io/crates/ruxla">crates.io</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>ruxla &middot; Apache License 2.0</span>
+    <span>Robot models from MuJoCo Menagerie and MuJoCo Playground; the Go2 backflip policy from Genesis.</span>
+  </div>
+</footer>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function () {
+  "use strict";
+  const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // ------------------------------------------------------------- 3D world
+  function world() {
+    const canvas = document.getElementById("world");
+    if (!window.THREE || !canvas) return;
+    let renderer;
+    try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false }); } catch (e) { return; }
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xffffff);
+    scene.fog = new THREE.Fog(0xffffff, 55, 125);
+    const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 400);
+    const N = 48, S = 1.0, G = 0.12;
+    const geo = new THREE.BoxGeometry(S - G, 1, S - G);
+    const mat = new THREE.MeshStandardMaterial({ roughness: 0.6, metalness: 0.05 });
+    const mesh = new THREE.InstancedMesh(geo, mat, N * N);
+    scene.add(mesh);
+    scene.add(new THREE.AmbientLight(0xffffff, 0.75));
+    const key = new THREE.DirectionalLight(0xffffff, 0.7); key.position.set(30, 60, 20); scene.add(key);
+    const fill = new THREE.DirectionalLight(0xdfe8ff, 0.35); fill.position.set(-40, 20, -30); scene.add(fill);
+    const m = new THREE.Matrix4(), c = new THREE.Color();
+    const cLow = new THREE.Color(0xe9eef5), cMid = new THREE.Color(0x8fb0ea), cHigh = new THREE.Color(0xe8622f);
+    // Per-cell phase: a cell "steps" (pulses) at its own moment, like environments in a batch.
+    const phase = new Float32Array(N * N).map(() => Math.random() * Math.PI * 2);
+    function resize() {
+      const w = canvas.clientWidth, h = canvas.clientHeight;
+      if (!w || !h) return;
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h; camera.updateProjectionMatrix();
+    }
+    function frame(t) {
+      // Follow the canvas's size (the page may lay out after the first frame).
+      const w = canvas.clientWidth, h = canvas.clientHeight, size = renderer.getSize(new THREE.Vector2());
+      if (w && h && (Math.abs(size.x - w) > 1 || Math.abs(size.y - h) > 1)) resize();
+      const time = t * 0.001;
+      let i = 0;
+      for (let x = 0; x < N; x++) for (let z = 0; z < N; z++, i++) {
+        const dx = x - N / 2, dz = z - N / 2;
+        // A slow, gentle swell; a few cells rise softly now and then (environments stepping).
+        const wave = Math.sin(dx * 0.16 + time * 0.11) * Math.cos(dz * 0.14 - time * 0.085) + Math.sin(Math.hypot(dx, dz) * 0.2 - time * 0.15) * 0.5;
+        const pulse = Math.max(0, Math.sin(time * 0.22 + phase[i])) ** 40;
+        const h = 0.25 + Math.max(0, wave + 1.1) * 1.1 + pulse * 1.4;
+        m.makeScale(1, h, 1); m.setPosition(dx * S, h / 2, dz * S);
+        mesh.setMatrixAt(i, m);
+        const k = Math.min(1, h / 5.2);
+        c.copy(cLow).lerp(cMid, Math.min(1, k * 1.6)); if (k > 0.55 || pulse > 0.5) c.lerp(cHigh, Math.min(1, pulse + (k - 0.55) * 2));
+        mesh.setColorAt(i, c);
+      }
+      mesh.instanceMatrix.needsUpdate = true;
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+      const a = 0.6 + time * 0.006;
+      camera.position.set(Math.cos(a) * 46, 26, Math.sin(a) * 46);
+      camera.lookAt(0, 0, 0);
+      renderer.render(scene, camera);
+    }
+    resize(); window.addEventListener("resize", resize);
+    if (reduce) { frame(4000); return; }
+    // One loop for the page's lifetime; the browser pauses it in hidden tabs.
+    // While the hero is off screen, frames are skipped (cheap), not stopped,
+    // so the animation always resumes.
+    let visible = true;
+    if ("IntersectionObserver" in window) {
+      new IntersectionObserver((es) => { visible = es[es.length - 1].isIntersecting; }).observe(canvas);
+    }
+    function loop(t) { if (visible) frame(t); requestAnimationFrame(loop); }
+    requestAnimationFrame(loop);
+  }
+  world();
+
+  // ------------------------------------------------------------- staged diagrams
+  // Plays a looping timeline on an SVG: stage k adds the classes s1..sk and
+  // at-k, and the CSS shows each step. Runs only while the diagram is visible.
+  function stages(id, durs) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const n = durs.length, total = durs.reduce((a, b) => a + b, 0);
+    const prog = el.querySelector(".prog-fill");
+    let cur = -1, on = false, t0 = null;
+    function set(k) {
+      if (k === cur) return;
+      cur = k;
+      for (let i = 1; i < n; i++) { el.classList.toggle("s" + i, i <= k); el.classList.toggle("at-" + i, i === k); }
+    }
+    if (reduce) { set(n - 1); if (prog) prog.style.transform = "scaleX(1)"; return; }
+    function tick(t) {
+      if (!on) return;
+      if (t0 === null) t0 = t;
+      const e = ((t - t0) / 1000) % total;
+      let k = 0, acc = 0;
+      while (k < n - 1 && e >= acc + durs[k]) { acc += durs[k]; k++; }
+      set(k);
+      if (prog) prog.style.transform = "scaleX(" + (e / total).toFixed(4) + ")";
+      requestAnimationFrame(tick);
+    }
+    new IntersectionObserver((es) => {
+      const vis = es[es.length - 1].isIntersecting;
+      if (vis && !on) { on = true; t0 = null; set(0); requestAnimationFrame(tick); }
+      if (!vis) on = false;
+    }, { threshold: 0.3 }).observe(el);
+  }
+  // Import: reset, trace, three passes, emit Rust, compile.
+  stages("imp-anim", [0.6, 2.6, 1.2, 1.2, 1.2, 2.2, 3.0]);
+  // Export: reset, trace, load into JAX, jit, vmap, grad, devices.
+  stages("exp-anim", [0.6, 1.9, 1.3, 1.3, 1.3, 1.4, 2.4]);
+
+  // ------------------------------------------------------------- Craftax lanes
+  (function craft() {
+    const lanes = [...document.querySelectorAll("#race-lanes .lane")];
+    if (!lanes.length) return;
+    const W = 48, H = 11, T = 10;
+    const RATES = [468, 106500];      // measured steps per second on one core (Ryzen 9 9950X)
+    const SLOW = 400;                 // the pictures run this many times slower
+    const EP = 260;                   // steps in a picture's episode (a day)
+    const counts = [document.getElementById("c-jax"), document.getElementById("c-rx")];
+    const worldEls = [document.getElementById("w-jax"), document.getElementById("w-rx")];
+    // Tiles: 0 water, 1 sand, 2 grass, 3 tree, 4 stone, 5 path, 6 coal, 7 iron, 8 diamond, 9 table.
+    const WALK = [false, true, true, false, false, true, false, false, false, false];
+    function hash(x, y, s) {
+      let h = (Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(s, 1442695041)) | 0;
+      h = Math.imul(h ^ (h >>> 13), 1274126177);
+      return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
+    }
+    function noise(x, y, s, sc) {
+      const fx = x / sc, fy = y / sc, x0 = Math.floor(fx), y0 = Math.floor(fy);
+      const tx = fx - x0, ty = fy - y0, sx = tx * tx * (3 - 2 * tx), sy = ty * ty * (3 - 2 * ty);
+      const a = hash(x0, y0, s), b = hash(x0 + 1, y0, s), c = hash(x0, y0 + 1, s), d = hash(x0 + 1, y0 + 1, s);
+      return a + (b - a) * sx + (c - a) * sy + (a - b - c + d) * sx * sy;
+    }
+    function gen(seed) {
+      const g = new Uint8Array(W * H);
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const e = 0.65 * noise(x, y, seed, 7) + 0.35 * noise(x, y, seed + 7, 3);
+        const m = noise(x, y, seed + 13, 4), r = hash(x, y, seed + 99);
+        let t = 2;
+        if (e < 0.3) t = 0;
+        else if (e < 0.35) t = 1;
+        else if (e > 0.64) { t = 4; if (r < 0.1) t = 6; else if (e > 0.7 && r < 0.15) t = 7; else if (e > 0.74 && r < 0.17) t = 8; }
+        else if (m > 0.55 && hash(x, y, seed + 5) < 0.6) t = 3;
+        g[y * W + x] = t;
+      }
+      return g;
+    }
+    function newWorld(L) {
+      L.seed = (L.seed * 1103515245 + 12345) & 0x7fffffff;
+      L.g = gen(L.seed);
+      // Start on the walkable tile nearest the middle.
+      let best = 0, bd = 1e9;
+      for (let i = 0; i < W * H; i++) if (WALK[L.g[i]]) {
+        const d = Math.abs(i % W - W / 2) + Math.abs(Math.floor(i / W) - H / 2) * 2;
+        if (d < bd) { bd = d; best = i; }
+      }
+      L.pos = best; L.t = 0; L.inv = [0, 0, 0]; L.table = false; L.trail = []; L.pops = []; L.flash = 1;
+    }
+    // One step of a simple policy: walk (breadth-first) to the nearest tile of
+    // the wanted kind and work it once there.
+    function want(L) {
+      if (L.inv[0] < 4) return [3];
+      if (!L.table) return null;
+      if (L.inv[1] < 5) return [4];
+      return [6, 7, 8];
+    }
+    function step(L) {
+      const g = L.g, p = L.pos;
+      const nb = (q) => { const x = q % W, y = (q / W) | 0, o = []; if (x > 0) o.push(q - 1); if (x < W - 1) o.push(q + 1); if (y > 0) o.push(q - W); if (y < H - 1) o.push(q + W); return o; };
+      L.t++;
+      const kinds = want(L);
+      if (kinds === null) {
+        // Place a crafting table next to the agent.
+        const spot = nb(p).find((q) => g[q] === 2 || g[q] === 1);
+        if (spot !== undefined) { g[spot] = 9; L.table = true; L.pops.push([spot, 1]); return; }
+      } else {
+        const adj = nb(p).find((q) => kinds.includes(g[q]));
+        if (adj !== undefined && Math.random() < 0.85) {
+          const t = g[adj];
+          if (t === 3) L.inv[0]++; else { L.inv[t === 4 ? 1 : 2]++; g[adj] = 5; }
+          L.pops.push([adj, 1]);
+          return;
+        }
+        // Breadth-first search to a walkable tile next to a wanted one.
+        const prev = new Int16Array(W * H).fill(-1);
+        prev[p] = p;
+        const q = [p];
+        let goal = -1;
+        for (let h = 0; h < q.length && goal < 0; h++) {
+          const c = q[h];
+          if (c !== p && nb(c).some((r) => kinds.includes(g[r]))) { goal = c; break; }
+          for (const r of nb(c)) if (prev[r] < 0 && WALK[g[r]]) { prev[r] = c; q.push(r); }
+        }
+        if (goal >= 0 && Math.random() < 0.9) {
+          let c = goal;
+          while (prev[c] !== p) c = prev[c];
+          move(L, c);
+          return;
+        }
+      }
+      const opts = nb(p).filter((q) => WALK[g[q]]);
+      if (opts.length) move(L, opts[(Math.random() * opts.length) | 0]);
+    }
+    function move(L, q) {
+      L.trail.push(L.pos);
+      if (L.trail.length > 30) L.trail.shift();
+      L.pos = q;
+    }
+    const COL = ["#8ec5ea", "#efe3b8", "#bfe0a4", "#bfe0a4", "#b6bcc5", "#ddd5c3", "#b6bcc5", "#b6bcc5", "#b6bcc5", "#ddd5c3"];
+    function draw(L, wait) {
+      const c = L.ctx, g = L.g;
+      for (let i = 0; i < W * H; i++) {
+        const x = (i % W) * T, y = ((i / W) | 0) * T, t = g[i];
+        c.fillStyle = COL[t]; c.fillRect(x, y, T, T);
+        const r = hash(i, 3, L.seed);
+        if (t === 2 && r < 0.35) { c.fillStyle = "#acd391"; c.fillRect(x + 2 + ((r * 50) | 0) % 5, y + 3, 2, 2); }
+        else if (t === 0) { c.fillStyle = "#a9d4f0"; c.fillRect(x + 2, y + 3 + ((r * 30) | 0) % 4, 5, 1); }
+        else if (t === 3) { c.fillStyle = "#7a5a3a"; c.fillRect(x + 4, y + 6, 2, 4); c.fillStyle = "#4f9149"; c.fillRect(x + 1, y + 1, 8, 6); c.fillStyle = "#62a85a"; c.fillRect(x + 2, y + 1, 4, 3); }
+        else if (t === 4 || (t >= 6 && t <= 8)) { c.fillStyle = "#a3a9b3"; c.fillRect(x + 1, y + 6, 4, 3); c.fillRect(x + 6, y + 2, 3, 3); }
+        if (t === 6) { c.fillStyle = "#3d4047"; c.fillRect(x + 2, y + 2, 2, 2); c.fillRect(x + 6, y + 6, 2, 2); }
+        if (t === 7) { c.fillStyle = "#d4956b"; c.fillRect(x + 2, y + 2, 2, 2); c.fillRect(x + 6, y + 6, 2, 2); }
+        if (t === 8) { c.fillStyle = "#5fd6e0"; c.fillRect(x + 3, y + 3, 4, 4); c.fillStyle = "#ffffff"; c.fillRect(x + 4, y + 3, 1, 1); }
+        if (t === 9) { c.fillStyle = "#9b6f45"; c.fillRect(x + 1, y + 2, 8, 6); c.fillStyle = "#c79a68"; c.fillRect(x + 1, y + 2, 8, 2); c.fillStyle = "#7a5636"; c.fillRect(x + 2, y + 8, 1, 2); c.fillRect(x + 7, y + 8, 1, 2); }
+      }
+      // Trail.
+      L.trail.forEach((q, k) => {
+        c.fillStyle = "rgba(232,98,47," + (0.08 + 0.4 * k / L.trail.length).toFixed(3) + ")";
+        c.fillRect((q % W) * T + 3, ((q / W) | 0) * T + 3, 4, 4);
+      });
+      // Work done this moment.
+      L.pops = L.pops.filter((pp) => (pp[1] -= 0.06) > 0);
+      L.pops.forEach(([q, a]) => { c.strokeStyle = "rgba(255,255,255," + a.toFixed(2) + ")"; c.lineWidth = 2; c.strokeRect((q % W) * T + 1, ((q / W) | 0) * T + 1, T - 2, T - 2); });
+      // The agent.
+      const ax = (L.pos % W) * T, ay = ((L.pos / W) | 0) * T;
+      c.fillStyle = "#0f1622"; c.fillRect(ax + 1, ay + 1, 8, 8);
+      c.fillStyle = "#f2c9a0"; c.fillRect(ax + 2, ay + 2, 6, 4);
+      c.fillStyle = "#e8622f"; c.fillRect(ax + 2, ay + 6, 6, 2);
+      c.fillStyle = "#0f1622"; c.fillRect(ax + 3, ay + 3, 1, 1); c.fillRect(ax + 6, ay + 3, 1, 1);
+      // Waiting for the next step: a ring that fills (only visible when slow).
+      if (wait !== null) {
+        c.strokeStyle = "rgba(47,98,201,0.85)"; c.lineWidth = 1.5;
+        c.beginPath(); c.arc(ax + 5, ay + 5, 8, -Math.PI / 2, -Math.PI / 2 + wait * Math.PI * 2); c.stroke();
+      }
+      // Night falls towards the end of the episode.
+      const night = Math.max(0, (L.t / EP - 0.62) / 0.38);
+      if (night > 0) { c.fillStyle = "rgba(20,28,58," + (0.42 * night).toFixed(3) + ")"; c.fillRect(0, 0, W * T, H * T); }
+      // A new world fades in.
+      if (L.flash > 0) { c.fillStyle = "rgba(255,255,255," + (0.85 * L.flash).toFixed(3) + ")"; c.fillRect(0, 0, W * T, H * T); L.flash = Math.max(0, L.flash - 0.08); }
+      // Inventory.
+      c.fillStyle = "rgba(255,255,255,0.85)"; c.fillRect(W * T - 104, 3, 101, 14);
+      c.font = "bold 9px ui-monospace, Menlo, monospace"; c.textBaseline = "middle";
+      const items = [["#4f9149", L.inv[0]], ["#a3a9b3", L.inv[1]], ["#5fd6e0", L.inv[2]]];
+      items.forEach(([col, v], k) => { const x = W * T - 100 + k * 33; c.fillStyle = col; c.fillRect(x, 6, 8, 8); c.fillStyle = "#0f1622"; c.fillText(String(v), x + 11, 10.5); });
+    }
+    const L = lanes.map((lane, k) => {
+      const cv = lane.querySelector("canvas.craft");
+      const o = { ctx: cv.getContext("2d"), seed: 20261118, acc: 0, worlds: 1, steps: 0 };
+      newWorld(o);
+      return o;
+    });
+    // Both lanes start from the same world.
+    L[1].g = L[0].g.slice(); L[1].pos = L[0].pos;
+    const fmt = (v) => Math.floor(v).toLocaleString("en-US");
+    if (reduce) {
+      L.forEach((o) => { for (let i = 0; i < 120; i++) step(o); o.flash = 0; draw(o, null); });
+      counts[0].textContent = "468"; counts[1].textContent = "106,500";
+      return;
+    }
+    let on = false, last = null;
+    function tick(t) {
+      if (!on) return;
+      const dt = last === null ? 0 : Math.min(0.1, (t - last) / 1000);
+      last = t;
+      L.forEach((o, k) => {
+        o.steps += dt * RATES[k];
+        o.acc += dt * RATES[k] / SLOW;
+        while (o.acc >= 1) {
+          o.acc -= 1;
+          step(o);
+          if (o.t >= EP) { o.worlds++; newWorld(o); }
+        }
+        const rate = RATES[k] / SLOW;
+        draw(o, rate < 4 ? o.acc : null);
+        counts[k].textContent = fmt(o.steps);
+        worldEls[k].textContent = "world " + o.worlds.toLocaleString("en-US");
+      });
+      requestAnimationFrame(tick);
+    }
+    L.forEach((o) => draw(o, null));
+    new IntersectionObserver((es) => {
+      const vis = es[es.length - 1].isIntersecting;
+      if (vis && !on) { on = true; last = null; requestAnimationFrame(tick); }
+      if (!vis) on = false;
+    }, { threshold: 0.3 }).observe(document.getElementById("race-lanes"));
+  })();
+
+  // ------------------------------------------------------------- CPU vs GPU
+  (function duel() {
+    const root = document.getElementById("duel");
+    if (!root) return;
+    // Geometric mean of steps/s over the 58 environments measured at every batch size
+    // (ruxla imported on the Ryzen 9 9950X: 1 thread up to 64 environments, 16 beyond; JAX on the RTX 5090 and on the CPU).
+    const C = [[1, 1.272e7], [64, 1.315e7], [1024, 1.333e8], [4096, 1.577e8], [65536, 1.212e8]];
+    const G = [[1, 2.09e4], [64, 1.251e6], [1024, 1.793e7], [4096, 6.16e7], [16384, 1.668e8], [65536, 3.339e8]];
+    const J = [[1, 8.46e5], [64, 2.29e6], [1024, 2.18e7], [4096, 2.57e7]];
+    const NS = "http://www.w3.org/2000/svg", X0 = 80, X1 = 870, Y0 = 372, Y1 = 24, LX = Math.log10(80000), LY0 = 4, LY1 = 9;
+    const X = (n) => X0 + Math.min(Math.log10(n), LX) / LX * (X1 - X0), Y = (v) => Y0 - (Math.log10(v) - LY0) / (LY1 - LY0) * (Y0 - Y1);
+    const el = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent.appendChild(e); return e; };
+    const grid = document.getElementById("tp-grid"), dots = document.getElementById("tp-dots"), lab = document.getElementById("tp-lab");
+    [1, 10, 100, 1e3, 1e4].forEach((n, i) => {
+      el("line", { x1: X(n), x2: X(n), y1: Y1, y2: Y0, class: "tp-gl" }, grid);
+      el("text", { x: X(n), y: Y0 + 22, "text-anchor": "middle", class: "tp-tick" }, grid).textContent = ["1", "10", "100", "1k", "10k"][i];
+    });
+    [1e4, 1e5, 1e6, 1e7, 1e8, 1e9].forEach((v, i) => {
+      el("line", { x1: X0, x2: X1, y1: Y(v), y2: Y(v), class: "tp-gl" }, grid);
+      el("text", { x: X0 - 10, y: Y(v) + 4, "text-anchor": "end", class: "tp-tick" }, grid).textContent = ["10k", "100k", "1M", "10M", "100M", "1B"][i];
+    });
+    el("line", { x1: X0, x2: X1, y1: Y0, y2: Y0, class: "tp-axis" }, grid);
+    el("text", { x: (X0 + X1) / 2, y: Y0 + 48, "text-anchor": "middle", class: "tp-title" }, grid).textContent = "environments stepped together";
+    el("text", { x: X0 - 10, y: Y1 - 16, "text-anchor": "end", class: "tp-title" }, grid).textContent = "steps / s";
+    const path = (pts) => pts.map((p, i) => (i ? "L" : "M") + X(p[0]).toFixed(1) + "," + Y(p[1]).toFixed(1)).join("");
+    document.getElementById("tp-c").setAttribute("d", path(C));
+    document.getElementById("tp-g").setAttribute("d", path(G));
+    document.getElementById("tp-jc").setAttribute("d", path(J));
+    [[C, "c", 5.5], [G, "g", 4.5], [J, "jc", 3.5]].forEach(([pts, c, r]) => pts.forEach((p) => el("circle", { cx: X(p[0]), cy: Y(p[1]), r, class: "tp-dot " + c }, dots)));
+    // Line labels at the right ends (hidden until the line is drawn there).
+    const labs = [[C, "c", "ruxla, 16 CPU cores", 26], [G, "g", "JAX, RTX 5090", -16], [J, "jc", "JAX, same CPU", 5]].map(([pts, c, t, dy]) => {
+      const p = pts[pts.length - 1], right = c === "jc";
+      const e = el("text", { x: X(p[0]) + (right ? 12 : -6), y: Y(p[1]) + dy, "text-anchor": right ? "start" : "end", class: "tp-lbl " + c }, lab);
+      e.style.opacity = 0;
+      e.textContent = t; return [X(p[0]), e];
+    });
+    function at(pts, n) {                     // log-log interpolation
+      if (n <= pts[0][0]) return pts[0][1];
+      for (let i = 1; i < pts.length; i++) if (n <= pts[i][0]) {
+        const [a, va] = pts[i - 1], [b, vb] = pts[i], f = (Math.log(n) - Math.log(a)) / (Math.log(b) - Math.log(a));
+        return Math.exp(Math.log(va) + f * (Math.log(vb) - Math.log(va)));
+      }
+      return pts[pts.length - 1][1];
+    }
+    const fmt = (v) => v >= 1e9 ? (v / 1e9).toFixed(1) + "B" : v >= 1e6 ? (v / 1e6).toFixed(v >= 1e7 ? 0 : 1) + "M" : v >= 1e3 ? Math.round(v / 1e3) + "k" : Math.round(v);
+    // Where the CPU line meets the GPU line (log-log interpolation, by bisection).
+    let lo = 1, hi = 65536;
+    for (let i = 0; i < 60; i++) { const m = Math.sqrt(lo * hi); if (at(C, m) > at(G, m)) lo = m; else hi = m; }
+    const meet = lo;
+    const reveal = document.getElementById("tp-reveal"), head = document.getElementById("tp-head");
+    const band = document.getElementById("tp-band"), bandT = document.getElementById("tp-band-t");
+    const DUR = 6.0, HOLD = 3.0;
+    function draw(f) {                         // f in [0, 1]: how far along the batch axis
+      const x = X0 + f * (X1 - X0), n = Math.pow(10, f * LX);
+      reveal.setAttribute("width", x + 8);
+      head.setAttribute("x1", x); head.setAttribute("x2", x);
+      labs.forEach(([lx, e]) => { e.style.opacity = x >= Math.min(lx, X1) - 2 ? "" : 0; });
+      // The range where ruxla on the CPU is ahead grows with the playhead and stops where the lines meet.
+      band.setAttribute("width", Math.max(0, Math.min(x, X(meet)) - X0));
+      bandT.style.opacity = x > X0 + 60 ? 1 : 0;
+      const nm = Math.min(n, 65536), nn = Math.round(nm), vc = at(C, nm), vg = at(G, nm);
+      document.getElementById("tp-n").textContent = nn.toLocaleString("en-US");
+      document.getElementById("tp-vc").textContent = fmt(vc);
+      document.getElementById("tp-vg").textContent = fmt(vg);
+      const r = vc >= vg ? vc / vg : vg / vc;
+      const rb = document.getElementById("tp-r");
+      rb.textContent = (vc >= vg ? "CPU " : "GPU ") + (r >= 10 ? Math.round(r) : r.toFixed(1)) + "\u00d7";
+      rb.className = vc >= vg ? "rx" : "jx";
+    }
+    draw(reduce ? 1 : 0);
+    if (reduce) return;
+    let t = 0, last = null, on = false;
+    function tick(now) {
+      if (!on) return;
+      const dt = last === null ? 0 : Math.min(0.1, (now - last) / 1000);
+      last = now; t += dt;
+      if (t > DUR + HOLD) t = 0;
+      const f = Math.min(1, t / DUR);
+      draw(f);
+      requestAnimationFrame(tick);
+    }
+    new IntersectionObserver((es) => {
+      const vis = es[es.length - 1].isIntersecting;
+      if (vis && !on) { on = true; last = null; requestAnimationFrame(tick); }
+      if (!vis) on = false;
+    }, { threshold: 0.3 }).observe(root);
+  })();
+  // ------------------------------------------------------------- tabs
+  const tabs = [["tab-a", "pane-a"], ["tab-b", "pane-b"]];
+  tabs.forEach(([t]) => document.getElementById(t).addEventListener("click", () => {
+    tabs.forEach(([tt, pp]) => { const on = tt === t; document.getElementById(tt).setAttribute("aria-selected", String(on)); document.getElementById(pp).hidden = !on; });
+  }));
+
+  // ------------------------------------------------------------- count-up of the hero numbers (from visible values)
+  if (!reduce) {
+    document.querySelectorAll(".chip .num").forEach((el) => {
+      const to = parseFloat(el.dataset.to), dec = +el.dataset.dec, suffix = el.textContent.includes("×") ? "×" : "";
+      const t0 = performance.now(), dur = 1400;
+      function step(t) {
+        const p = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - p, 3);
+        el.textContent = (to * (0.2 + 0.8 * e)).toFixed(dec) + suffix;
+        if (p < 1) requestAnimationFrame(step); else el.textContent = to.toFixed(dec) + suffix;
+      }
+      requestAnimationFrame(step);
+    });
+    document.querySelectorAll(".clip video").forEach((v) => { v.play && v.play().catch(() => {}); });
+  } else {
+    document.querySelectorAll(".clip video").forEach((v) => { v.removeAttribute("autoplay"); v.pause(); v.controls = true; });
+  }
+})();
+
+  // Run the time-to-target race when the card scrolls into view.
+  (function () {
+    const card = document.getElementById("tt");
+    if (!card) return;
+    const rows = [...card.querySelectorAll(".tt-row")];
+    const clock = document.getElementById("tt-clock");
+    const max = Math.max(...rows.map((r) => +r.dataset.t));
+    const speed = 12;  // simulated seconds per real second
+    const reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    function finish() {
+      rows.forEach((r) => { r.querySelector(".tt-fill").style.width = (100 * r.dataset.t / max) + "%"; r.classList.add("done"); });
+      clock.textContent = max.toFixed(0) + " s";
+    }
+    function start() {
+      if (reduce) { finish(); return; }
+      let t0 = null;
+      function frame(ts) {
+        if (t0 === null) t0 = ts;
+        const t = Math.min(max, (ts - t0) / 1000 * speed);
+        clock.textContent = t.toFixed(0) + " s";
+        rows.forEach((r) => {
+          const own = +r.dataset.t;
+          r.querySelector(".tt-fill").style.width = (100 * Math.min(t, own) / max) + "%";
+          if (t >= own) r.classList.add("done");
+        });
+        if (t < max) requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+    }
+    if (!("IntersectionObserver" in window)) { start(); return; }
+    const io = new IntersectionObserver((entries) => {
+      for (const e of entries) if (e.isIntersecting) { start(); io.disconnect(); }
+    }, { threshold: 0.35 });
+    io.observe(card);
+  })();
+</script>

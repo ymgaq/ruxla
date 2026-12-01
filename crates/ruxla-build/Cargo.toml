@@ -1,0 +1,19 @@
+[package]
+name = "ruxla-build"
+description = "Build-script helper of ruxla: compiles environments exported from JAX to Rust modules of a crate"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+license.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories = ["development-tools::build-utils", "science"]
+
+[dependencies]
+ruxla-codegen.workspace = true
+ruxla-env.workspace = true
+
+[lints]
+workspace = true

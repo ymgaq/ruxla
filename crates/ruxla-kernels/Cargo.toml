@@ -1,0 +1,18 @@
+[package]
+name = "ruxla-kernels"
+description = "Internal crate of ruxla (use the `ruxla` crate): semantics of ruxla's operations, shared by the native backend and the IR interpreter"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+license.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories = ["mathematics", "science"]
+
+[dependencies]
+half.workspace = true
+
+[lints]
+workspace = true

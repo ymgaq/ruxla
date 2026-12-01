@@ -1,0 +1,30 @@
+---
+source: crates/ruxla-core/tests/ir_snapshots.rs
+expression: ir.to_string()
+---
+{ lambda ; a:f32[]. let
+    b:bool[] = gt a 0.0:f32[]
+    c:i32[] = convert_element_type[new_dtype=i32] b
+    d:f32[] = cond[
+      branches=(
+        { lambda ; e:f32[]. let
+            f:f32[] = neg e
+          in (f,) }
+        { lambda ; g:f32[]. let
+            h:f32[] = sqrt g
+          in (h,) }
+      )
+    ] c a
+    i:i32[] j:f32[] = scan[
+      jaxpr={ lambda ; k:i32[] l:f32[]. let
+          m:i32[] = add k 1:i32[]
+          n:f32[] = mul l 2.0:f32[]
+          o:f32[] = convert_element_type[new_dtype=f32] k
+          p:f32[] = add n o
+        in (m, p) }
+      length=3
+      num_carry=2
+      num_consts=0
+      reverse=False
+    ] 0:i32[] d
+  in (j,) }

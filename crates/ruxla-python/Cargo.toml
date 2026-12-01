@@ -1,0 +1,43 @@
+[package]
+name = "ruxla-python"
+description = "Python extension module of ruxla, for using ruxla functions from JAX and native environments from NumPy"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+license.workspace = true
+# Built and published as the Python package by maturin.
+publish = false
+
+[lib]
+name = "_ruxla"
+crate-type = ["cdylib"]
+# Tested from Python (python/tests), since the module only works when loaded
+# by a Python interpreter.
+test = false
+doctest = false
+
+[dependencies]
+# Always built as an extension module, so that building the workspace does not
+# need to link against libpython.
+pyo3 = { workspace = true, features = ["extension-module"] }
+numpy.workspace = true
+ruxla-core.workspace = true
+ruxla-env.workspace = true
+ruxla-env-aot.workspace = true
+# The environments imported from JAX (`RUXLA_JAX_ENVS`, `RUXLA_JAX_ENVS_ONLY`
+# at build time), for `ruxla.VecEnv` by module name.
+ruxla-env-jax = { workspace = true, optional = true }
+ruxla-ir.workspace = true
+ruxla-prims.workspace = true
+ruxla-stablehlo.workspace = true
+ruxla-transforms.workspace = true
+
+[features]
+# `ruxla.VecEnv` also for the environments imported from JAX and compiled
+# ahead of time (by their module names, such as
+# `gymnax_cartpole_v1`).
+jax-envs = ["dep:ruxla-env-jax"]
+
+[lints]
+workspace = true

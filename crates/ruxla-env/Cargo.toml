@@ -1,0 +1,30 @@
+[package]
+name = "ruxla-env"
+description = "Reinforcement learning environments with ruxla: the Environment trait, VecEnv, export to JAX, ahead-of-time compilation, and imported JAX environments"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+license.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[dependencies]
+ruxla-codegen.workspace = true
+ruxla-core.workspace = true
+ruxla-import.workspace = true
+ruxla-ir.workspace = true
+ruxla-kernels.workspace = true
+libloading.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+ruxla-interp.workspace = true
+ruxla-prims.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

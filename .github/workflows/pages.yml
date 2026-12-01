@@ -1,0 +1,131 @@
+name: Pages
+
+# Builds the documentation site (MkDocs) and the rustdoc of the library crates
+# and deploys them to GitHub Pages. Run manually only.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+    name: Build the site
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: astral-sh/setup-uv@v6
+
+      # The documentation (site/docs) into _site/docs.
+      - name: Install MkDocs
+        run: |
+          uv venv .cache/docs-venv --python 3.13
+          uv pip install --python .cache/docs-venv mkdocs-material
+      - name: Build the documentation
+        run: .cache/docs-venv/bin/mkdocs build --strict -f site/mkdocs.yml
+
+      # The rustdoc of the library crates (the default members of the workspace;
+      # the imported environments ruxla-env-jax and the Python extension
+      # ruxla-python are left out) into _site/api/rust.
+      - name: Build the rustdoc
+        run: >-
+          cargo doc --no-deps
+          -p ruxla
+          -p ruxla-build
+          -p ruxla-codegen
+          -p ruxla-core
+          -p ruxla-env
+          -p ruxla-env-aot
+          -p ruxla-import
+          -p ruxla-interp
+          -p ruxla-ir
+          -p ruxla-kernels
+          -p ruxla-macros
+          -p ruxla-nn
+          -p ruxla-pjrt
+          -p ruxla-prims
+          -p ruxla-stablehlo
+          -p ruxla-testing
+          -p ruxla-transforms
+      - name: Assemble the site
+        run: |
+          mkdir -p _site/api/rust
+          cp -r target/doc/. _site/api/rust/
+          # rustdoc has no index for several crates: send /api/rust/ to the facade.
+          cat > _site/api/rust/index.html <<'EOF'
+          <!doctype html>
+          <meta charset="utf-8">
+          <meta http-equiv="refresh" content="0; url=ruxla/index.html">
+          <link rel="canonical" href="ruxla/index.html">
+          <title>ruxla rustdoc</title>
+          <a href="ruxla/index.html">ruxla</a>
+          EOF
+          # The project page (site/project), if there is one, at the root. Its
+          # index.html holds only the page's content (no <html>, <head>, or
+          # <body>): wrap it in a document, next to its link preview image and
+          # its videos (site/project/media).
+          if [ -f site/project/index.html ]; then
+            {
+              printf '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
+              printf '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">\n'
+              # The preview of links to the page (X, Slack, ...): site/project/og-image.png.
+              printf '%s\n' \
+                '<title>ruxla: your JAX environments, at native speed</title>' \
+                '<meta name="description" content="ruxla compiles existing JAX environments to native code, unchanged, and brings Rust environments back into JAX.">' \
+                '<meta property="og:type" content="website">' \
+                '<meta property="og:url" content="https://ymgaq.github.io/ruxla/">' \
+                '<meta property="og:title" content="ruxla: your JAX environments, at native speed">' \
+                '<meta property="og:description" content="ruxla compiles existing JAX environments to native code, unchanged, and brings Rust environments back into JAX.">' \
+                '<meta property="og:image" content="https://ymgaq.github.io/ruxla/og-image.png">' \
+                '<meta property="og:image:width" content="1200">' \
+                '<meta property="og:image:height" content="630">' \
+                '<meta property="og:image:alt" content="ruxla (Rust and JAX): JAX environments compiled to native code, Rust environments exported into JAX">' \
+                '<meta name="twitter:card" content="summary_large_image">' \
+                '<meta name="twitter:image" content="https://ymgaq.github.io/ruxla/og-image.png">'
+              printf '<style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%%}[hidden]{display:none!important}</style>\n'
+              printf '</head>\n<body>\n'
+              cat site/project/index.html
+              printf '\n</body>\n</html>\n'
+            } > _site/index.html
+            cp site/project/og-image.png _site/og-image.png
+            # The paper (PDF), at paper/ruxla.pdf.
+            cp -r site/paper _site/paper
+            cp -r site/project/media _site/media
+          fi
+          # Without a project page, send / to the documentation.
+          if [ ! -f _site/index.html ]; then
+            cat > _site/index.html <<'EOF'
+          <!doctype html>
+          <meta charset="utf-8">
+          <meta http-equiv="refresh" content="0; url=docs/">
+          <link rel="canonical" href="docs/">
+          <title>ruxla</title>
+          <a href="docs/">ruxla documentation</a>
+          EOF
+          fi
+          touch _site/.nojekyll
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

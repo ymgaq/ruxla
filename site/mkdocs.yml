@@ -1,0 +1,99 @@
+site_name: ruxla
+site_description: >-
+  Write RL environments and models once in Rust: run them as native code,
+  or export them to JAX and XLA.
+repo_url: https://github.com/ymgaq/ruxla
+repo_name: ymgaq/ruxla
+edit_uri: edit/main/site/docs/
+copyright: Copyright 2026 The ruxla Authors. Licensed under the Apache License 2.0.
+
+docs_dir: docs
+# The documentation is served under /docs/ of the Pages site; the project page
+# lives at / and the rustdoc output at /api/rust/ (see .github/workflows/pages.yml).
+site_dir: ../_site/docs
+
+theme:
+  name: material
+  language: en
+  icon:
+    repo: fontawesome/brands/github
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: deep orange
+      accent: indigo
+      toggle:
+        icon: material/weather-night
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: deep orange
+      accent: indigo
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to light mode
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - navigation.top
+    - navigation.footer
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+    - content.tabs.link
+    - content.action.edit
+    - toc.follow
+
+plugins:
+  - search
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - footnotes
+  - def_list
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.tabbed:
+      alternate_style: true
+
+nav:
+  - Home: index.md
+  - Paper: https://ymgaq.github.io/ruxla/paper/ruxla.pdf
+  - Getting started:
+      - Installation: getting-started/installation.md
+      - Quickstart: getting-started/quickstart.md
+  - Guide:
+      - How ruxla works: guide/architecture.md
+      - Concepts: guide/concepts.md
+      - Transformations: guide/transforms.md
+      - Writing environments: guide/environments.md
+      - Native execution and VecEnv: guide/native-vecenv.md
+      - Ahead-of-time compilation: guide/aot.md
+      - ruxla environments in JAX: guide/jax-interop.md
+      - Importing JAX environments: guide/import-jax-envs.md
+      - JAX models in Rust: guide/jax-models.md
+      - Training in Rust: guide/training.md
+      - XLA and PJRT: guide/xla.md
+      - Python VecEnv and Gymnasium: guide/python-vecenv.md
+      - Using ruxla from PyTorch: guide/pytorch.md
+      - Choosing CPU or GPU: guide/cpu-or-gpu.md
+      - Compatibility and limits: guide/compatibility.md
+  - Environments: environments.md
+  - Benchmarks: benchmarks.md
+  - API reference:
+      - Python: api/python.md
+      - Rust: api/rust.md
+  - Developer guide: development.md
+  - FAQ: faq.md

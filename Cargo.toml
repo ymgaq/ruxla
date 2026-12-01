@@ -1,0 +1,103 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+# `cargo test` and `cargo build` without `--workspace` leave out the
+# environments imported from JAX (`ruxla-env-jax`, generated from the exports
+# in `.cache/jax-envs`) and the Python extension (built by maturin); see
+# CONTRIBUTING.md for their commands.
+default-members = [
+    "crates/ruxla",
+    "crates/ruxla-build",
+    "crates/ruxla-codegen",
+    "crates/ruxla-core",
+    "crates/ruxla-env",
+    "crates/ruxla-env-aot",
+    "crates/ruxla-import",
+    "crates/ruxla-interp",
+    "crates/ruxla-ir",
+    "crates/ruxla-kernels",
+    "crates/ruxla-macros",
+    "crates/ruxla-nn",
+    "crates/ruxla-pjrt",
+    "crates/ruxla-prims",
+    "crates/ruxla-stablehlo",
+    "crates/ruxla-testing",
+    "crates/ruxla-transforms",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.94"
+repository = "https://github.com/ymgaq/ruxla"
+homepage = "https://ymgaq.github.io/ruxla/"
+license = "Apache-2.0"
+readme = "README.md"
+keywords = ["rl", "jax", "xla", "autodiff", "environment"]
+categories = ["science", "simulation"]
+
+[workspace.dependencies]
+ruxla-build = { path = "crates/ruxla-build", version = "0.1.0" }
+ruxla-codegen = { path = "crates/ruxla-codegen", version = "0.1.0" }
+ruxla-core = { path = "crates/ruxla-core", version = "0.1.0" }
+ruxla-env = { path = "crates/ruxla-env", version = "0.1.0" }
+ruxla-env-aot = { path = "crates/ruxla-env-aot" }
+ruxla-env-jax = { path = "crates/ruxla-env-jax" }
+ruxla-import = { path = "crates/ruxla-import", version = "0.1.0" }
+ruxla-interp = { path = "crates/ruxla-interp", version = "0.1.0" }
+ruxla-ir = { path = "crates/ruxla-ir", version = "0.1.0" }
+ruxla-kernels = { path = "crates/ruxla-kernels", version = "0.1.0" }
+ruxla-macros = { path = "crates/ruxla-macros", version = "0.1.0" }
+ruxla-nn = { path = "crates/ruxla-nn", version = "0.1.0" }
+ruxla-pjrt = { path = "crates/ruxla-pjrt", version = "0.1.0" }
+ruxla-prims = { path = "crates/ruxla-prims", version = "0.1.0" }
+ruxla-stablehlo = { path = "crates/ruxla-stablehlo", version = "0.1.0" }
+ruxla-transforms = { path = "crates/ruxla-transforms", version = "0.1.0" }
+
+half = "2.7"
+insta = "1.49"
+libloading = "0.8"
+numpy = "0.30"
+proc-macro-crate = "3.5"
+pyo3 = { version = "0.30", features = ["abi3-py310"] }
+proc-macro2 = "1"
+quote = "1"
+safetensors = "0.8"
+serde_json = "1"
+syn = { version = "2", features = ["full"] }
+thiserror = "2"
+
+[workspace.lints.rust]
+missing_docs = "warn"
+missing_debug_implementations = "warn"
+rust_2018_idioms = { level = "warn", priority = -1 }
+unsafe_op_in_unsafe_fn = "deny"
+unreachable_pub = "warn"
+
+[workspace.lints.clippy]
+undocumented_unsafe_blocks = "warn"
+
+# The build scripts of the compiled environments run the code generator
+# (`ruxla-codegen`, `ruxla-env`), which is slow unoptimized (minutes for large
+# imported environments): it is optimized in every profile.
+[profile.dev.build-override]
+opt-level = 3
+
+[profile.release.build-override]
+opt-level = 3
+
+# The crates that compute (the kernels, rarely changed, fully; the native
+# backend, the primitives and the environments a little) are optimized in
+# debug builds too: the tests run thousands of steps of the native
+# environments (`cargo test` from 50 to 25 seconds).
+[profile.dev.package.ruxla-kernels]
+opt-level = 3
+
+[profile.dev.package.ruxla-core]
+opt-level = 1
+
+[profile.dev.package.ruxla-prims]
+opt-level = 1
+
+[profile.dev.package.ruxla-env]
+opt-level = 1

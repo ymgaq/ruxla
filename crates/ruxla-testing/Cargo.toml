@@ -1,0 +1,23 @@
+[package]
+name = "ruxla-testing"
+description = "Test harness of ruxla"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+license.workspace = true
+# The test harness of the workspace (development only).
+publish = false
+
+[dependencies]
+ruxla-core.workspace = true
+ruxla-interp.workspace = true
+ruxla-ir.workspace = true
+ruxla-kernels.workspace = true
+ruxla-pjrt.workspace = true
+ruxla-prims.workspace = true
+ruxla-stablehlo.workspace = true
+ruxla-transforms.workspace = true
+
+[lints]
+workspace = true

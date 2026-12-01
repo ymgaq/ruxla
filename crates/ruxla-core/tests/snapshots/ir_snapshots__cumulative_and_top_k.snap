@@ -1,0 +1,9 @@
+---
+source: crates/ruxla-core/tests/ir_snapshots.rs
+expression: ir.to_string()
+---
+{ lambda ; a:f32[2,3]. let
+    b:f32[2,3] = cumsum[axis=1 reverse=True] a
+    c:f32[2,3] = cumlogsumexp[axis=0 reverse=False] a
+    d:f32[2,2] e:i32[2,2] = top_k[axis=1 is_stable=True k=2] a
+  in (b, c, d, e) }

@@ -1,0 +1,24 @@
+---
+source: crates/ruxla-core/tests/ir_snapshots.rs
+expression: ir.to_string()
+---
+{ lambda ; a:f32[3,3] b:f32[3,2]. let
+    c:f32[3,3] = transpose[permutation=(1, 0)] a
+    d:f32[3,3] = add a c
+    e:f32[3,3] = broadcast_in_dim[broadcast_dimensions=() shape=(3, 3)] 2.0:f32[]
+    f:f32[3,3] = div d e
+    g:f32[3,3] = cholesky f
+    h:i64[3,3] = iota[dimension=0 dtype=i64 shape=(3, 3)]
+    i:i64[3,3] = broadcast_in_dim[broadcast_dimensions=() shape=(3, 3)] 0:i64[]
+    j:i64[3,3] = add h i
+    k:i64[3,3] = iota[dimension=1 dtype=i64 shape=(3, 3)]
+    l:bool[3,3] = ge j k
+    m:f32[3,3] = broadcast_in_dim[broadcast_dimensions=() shape=(3, 3)] 0.0:f32[]
+    n:f32[3,3] = select_n l m g
+    o:f32[3,2] = triangular_solve[conjugate_a=False left_side=True lower=True transpose_a=False unit_diagonal=False] a b
+    p:f32[3,3] q:i32[3] r:i32[3] = lu a
+    s:i32[5] = lu_pivots_to_permutation[permutation_size=5] q
+    t:f32[3,2] u:f32[2,2] = qr[full_matrices=False pivoting=False use_magma=None] b
+    v:f32[3,3] w:f32[3] = eigh[algorithm=None lower=True sort_eigenvalues=True subset_by_index=None] a
+    x:f32[2] y:f32[3,2] z:f32[2,2] = svd[algorithm=None compute_uv=True full_matrices=False subset_by_index=None] b
+  in (n, o, p, r, s, t, u, v, w, y, x, z) }

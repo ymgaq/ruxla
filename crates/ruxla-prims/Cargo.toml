@@ -1,0 +1,19 @@
+[package]
+name = "ruxla-prims"
+description = "Internal crate of ruxla (use the `ruxla` crate): the primitives of ruxla"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+license.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[dependencies]
+ruxla-ir.workspace = true
+ruxla-kernels.workspace = true
+
+[lints]
+workspace = true

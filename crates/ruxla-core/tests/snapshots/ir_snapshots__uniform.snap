@@ -1,0 +1,34 @@
+---
+source: crates/ruxla-core/tests/ir_snapshots.rs
+expression: ir.to_string()
+---
+{ lambda ; a:u32[2]. let
+    b:u32[1] = slice[limit_indices=(1,) start_indices=(0,) strides=None] a
+    c:u32[] = reshape[new_sizes=()] b
+    d:u32[1] = slice[limit_indices=(2,) start_indices=(1,) strides=None] a
+    e:u32[] = reshape[new_sizes=()] d
+    f:u64[4] = broadcast_in_dim[broadcast_dimensions=() shape=(4,)] 1:u64[]
+    g:u64[4] = iota[dimension=0 dtype=u64 shape=(4,)]
+    h:u64[4] = mul f g
+    i:u64[4] = broadcast_in_dim[broadcast_dimensions=() shape=(4,)] 32:u64[]
+    j:u64[4] = shift_right_logical h i
+    k:u32[4] = convert_element_type[new_dtype=u32] j
+    l:u32[4] = convert_element_type[new_dtype=u32] h
+    m:u32[4] n:u32[4] = threefry2x32 c e k l
+    o:u32[4] = xor m n
+    p:u32[] = bitcast_convert_type[new_dtype=u32] 1.0:f32[]
+    q:u32[4] = broadcast_in_dim[broadcast_dimensions=() shape=(4,)] 9:u32[]
+    r:u32[4] = shift_right_logical o q
+    s:u32[4] = broadcast_in_dim[broadcast_dimensions=() shape=(4,)] p
+    t:u32[4] = or r s
+    u:f32[4] = bitcast_convert_type[new_dtype=f32] t
+    v:f32[4] = broadcast_in_dim[broadcast_dimensions=() shape=(4,)] 1.0:f32[]
+    w:f32[4] = sub u v
+    x:f32[] = sub 0.05000000074505806:f32[] -0.05000000074505806:f32[]
+    y:f32[4] = broadcast_in_dim[broadcast_dimensions=() shape=(4,)] x
+    z:f32[4] = mul w y
+    ba:f32[4] = broadcast_in_dim[broadcast_dimensions=() shape=(4,)] -0.05000000074505806:f32[]
+    bb:f32[4] = add z ba
+    bc:f32[4] = broadcast_in_dim[broadcast_dimensions=() shape=(4,)] -0.05000000074505806:f32[]
+    bd:f32[4] = max bc bb
+  in (bd,) }

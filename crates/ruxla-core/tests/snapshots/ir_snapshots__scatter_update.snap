@@ -1,0 +1,12 @@
+---
+source: crates/ruxla-core/tests/ir_snapshots.rs
+expression: ir.to_string()
+---
+{ lambda ; a:f32[3,4] b:i32[]. let
+    c:bool[] = lt b 0:i32[]
+    d:i32[] = add b 3:i32[]
+    e:i32[] = select_n c b d
+    f:i32[1] = broadcast_in_dim[broadcast_dimensions=() shape=(1,)] e
+    g:f32[4] = broadcast_in_dim[broadcast_dimensions=() shape=(4,)] 0.0:f32[]
+    h:f32[3,4] = scatter[dimension_numbers=ScatterDimensionNumbers(update_window_dims=(0,), inserted_window_dims=(0,), scatter_dims_to_operand_dims=(0,), operand_batching_dims=(), scatter_indices_batching_dims=()) indices_are_sorted=True mode=GatherScatterMode.FILL_OR_DROP unique_indices=True] a f g
+  in (h,) }

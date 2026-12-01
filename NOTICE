@@ -1,0 +1,16 @@
+ruxla
+Copyright 2026 The ruxla Authors
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This product includes or is derived from the following works, which are also
+licensed under the Apache License, Version 2.0:
+
+- XLA (https://github.com/openxla/xla), Copyright The OpenXLA Authors.
+  crates/ruxla-pjrt/src/sys.rs is generated from xla/pjrt/c/pjrt_c_api.h.
+
+- JAX (https://github.com/jax-ml/jax), Copyright The JAX Authors.
+  The semantics and names of the primitives follow jax.lax, and the type
+  promotion lattice in crates/ruxla-ir/src/dtype.rs follows
+  jax._src.dtypes. Rules ported from JAX in the future are marked in the
+  source files they appear in.

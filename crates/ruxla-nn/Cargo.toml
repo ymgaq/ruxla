@@ -1,0 +1,25 @@
+[package]
+name = "ruxla-nn"
+description = "Neural network layers and optimizers for ruxla"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+license.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[dependencies]
+ruxla-core.workspace = true
+ruxla-ir.workspace = true
+safetensors.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+ruxla-env.workspace = true
+
+[lints]
+workspace = true

@@ -1,0 +1,30 @@
+[package]
+name = "ruxla-core"
+description = "Internal crate of ruxla (use the `ruxla` crate): the frontend of ruxla (backend-generic values, native and tracing backends)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+license.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[dependencies]
+ruxla-ir.workspace = true
+ruxla-kernels.workspace = true
+ruxla-prims.workspace = true
+ruxla-interp.workspace = true
+ruxla-transforms.workspace = true
+ruxla-stablehlo.workspace = true
+ruxla-pjrt.workspace = true
+ruxla-macros.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+insta.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

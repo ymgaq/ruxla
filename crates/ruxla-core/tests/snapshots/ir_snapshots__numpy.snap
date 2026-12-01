@@ -1,0 +1,15 @@
+---
+source: crates/ruxla-core/tests/ir_snapshots.rs
+expression: ir.to_string()
+---
+{ lambda ; a:f32[2,3]. let
+    b:f32[3,2] = transpose[permutation=(1, 0)] a
+    c:f32[2,2] = dot_general[dimension_numbers=(([1], [0]), ([], [])) precision=None preferred_element_type=None] a b
+    d:f32[2] = reduce_sum[axes=(0,)] c
+    e:f32[2] = broadcast_in_dim[broadcast_dimensions=() shape=(2,)] 2.0:f32[]
+    f:f32[2] = div d e
+    g:f32[2] = broadcast_in_dim[broadcast_dimensions=() shape=(2,)] 0.0:f32[]
+    h:f32[2] = max f g
+    i:f32[2] = broadcast_in_dim[broadcast_dimensions=() shape=(2,)] 1.0:f32[]
+    j:f32[2] = min h i
+  in (j,) }

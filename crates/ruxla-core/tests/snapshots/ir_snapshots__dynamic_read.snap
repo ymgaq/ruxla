@@ -1,0 +1,14 @@
+---
+source: crates/ruxla-core/tests/ir_snapshots.rs
+expression: ir.to_string()
+---
+{ lambda ; a:f32[3,4] b:i32[]. let
+    c:bool[] = lt b 0:i32[]
+    d:i32[] = add b 3:i32[]
+    e:i32[] = select_n c b d
+    f:bool[] = lt 1:i32[] 0:i32[]
+    g:i32[] = add 1:i32[] 4:i32[]
+    h:i32[] = select_n f 1:i32[] g
+    i:f32[1,2] = dynamic_slice[slice_sizes=(1, 2)] a e h
+    j:f32[2] = reshape[new_sizes=(2,)] i
+  in (j,) }

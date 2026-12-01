@@ -1,0 +1,26 @@
+[package]
+name = "ruxla-env-aot"
+description = "The reference environments of ruxla-env compiled ahead of time to Rust"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+license.workspace = true
+# Generated in its build script; an example of compiling environments, not a library to depend on.
+publish = false
+
+[dependencies]
+# The generated code refers to these crates.
+ruxla-codegen.workspace = true
+ruxla-env.workspace = true
+ruxla-ir.workspace = true
+
+[build-dependencies]
+ruxla-codegen.workspace = true
+ruxla-env.workspace = true
+
+[dev-dependencies]
+ruxla-core.workspace = true
+
+[lints]
+workspace = true

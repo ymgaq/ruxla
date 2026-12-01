@@ -1,0 +1,94 @@
+[build-system]
+requires = ["maturin>=1.7,<2"]
+build-backend = "maturin"
+
+[project]
+name = "ruxla"
+description = "Native-speed reinforcement learning environments between Rust and JAX"
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+requires-python = ">=3.10"
+# `ruxla.VecEnv` needs only NumPy; the parts that use JAX (`ruxla_call`,
+# `load_env`, `load`, the exporters) need the extra `jax`.
+dependencies = ["numpy>=1.24"]
+keywords = ["reinforcement-learning", "jax", "rust", "environments", "xla", "pytorch"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "Operating System :: MacOS",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Rust",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Typing :: Typed",
+]
+dynamic = ["version"]
+
+[project.urls]
+Homepage = "https://ymgaq.github.io/ruxla/"
+Documentation = "https://ymgaq.github.io/ruxla/docs/"
+Repository = "https://github.com/ymgaq/ruxla"
+Issues = "https://github.com/ymgaq/ruxla/issues"
+
+[project.optional-dependencies]
+# JAX: ruxla functions and environments inside JAX, and the exporters.
+jax = ["jax>=0.12,<0.13"]
+# `ruxla.export_model` (serialized JAX models and their weights).
+export = ["jax>=0.12,<0.13", "safetensors", "flatbuffers"]
+gymnasium = ["gymnasium>=1.0"]
+
+[tool.maturin]
+manifest-path = "../crates/ruxla-python/Cargo.toml"
+module-name = "ruxla._ruxla"
+python-source = "."
+# The package is `ruxla/` (with `py.typed` and the stubs `_ruxla.pyi`); the
+# extension module built in place by `maturin develop` stays out of the sdist.
+exclude = [
+    { path = "ruxla/*.so", format = "sdist" },
+    { path = "**/__pycache__/**", format = "sdist" },
+]
+
+[tool.mypy]
+python_version = "3.10"
+files = ["ruxla"]
+# The scripts import their neighbors (`ppo_cartpole`, `conftest`).
+mypy_path = ["tools", "examples", "tests"]
+check_untyped_defs = true
+warn_unused_ignores = true
+warn_redundant_casts = true
+
+# The public package is fully annotated.
+[[tool.mypy.overrides]]
+module = ["ruxla", "ruxla.*"]
+disallow_untyped_defs = true
+disallow_incomplete_defs = true
+
+# Third-party packages without type information (and the optional ones that
+# are often not installed), used by the tools, the examples, and the tests.
+[[tool.mypy.overrides]]
+module = [
+    "brax.*",
+    "craftax.*",
+    "distrax.*",
+    "flatbuffers.*",
+    "flax.*",
+    "gymnasium.*",
+    "gymnax.*",
+    "jaxmarl.*",
+    "jumanji.*",
+    "mujoco_playground.*",
+    "navix.*",
+    "optax.*",
+    "pgx.*",
+    "safetensors.*",
+    "torch.*",
+    "waymax.*",
+    "xminigrid.*",
+]
+ignore_missing_imports = true

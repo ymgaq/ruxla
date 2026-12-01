@@ -1,0 +1,27 @@
+[package]
+name = "ruxla-env-jax"
+description = "Environments written in JAX, imported into ruxla and compiled ahead of time to Rust (template)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+license.workspace = true
+# Generated from the local exports in .cache/jax-envs.
+publish = false
+
+[dependencies]
+# The generated code refers to these crates.
+ruxla-codegen.workspace = true
+ruxla-env.workspace = true
+ruxla-ir.workspace = true
+
+[build-dependencies]
+ruxla-build.workspace = true
+
+[dev-dependencies]
+ruxla-import.workspace = true
+ruxla-interp.workspace = true
+serde_json.workspace = true
+
+[lints]
+workspace = true

@@ -1,0 +1,21 @@
+[package]
+name = "ruxla-interp"
+description = "Internal crate of ruxla (use the `ruxla` crate): the IR interpreter of ruxla"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+license.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[dependencies]
+ruxla-ir.workspace = true
+
+[dev-dependencies]
+ruxla-prims.workspace = true
+
+[lints]
+workspace = true

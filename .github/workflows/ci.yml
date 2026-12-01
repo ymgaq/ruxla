@@ -1,0 +1,128 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    # Weekly (Mondays 03:00 UTC), also the tests that need PJRT and JAX.
+    - cron: "0 3 * * 1"
+  workflow_dispatch:
+
+env:
+  CARGO_TERM_COLOR: always
+  RUSTFLAGS: -D warnings
+  # No environments imported from JAX: ruxla-env-jax builds empty.
+  RUXLA_JAX_ENVS: none
+
+jobs:
+  check:
+    name: fmt, clippy, test, doc
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo fmt --all --check
+      - run: cargo clippy --workspace --all-targets
+      - run: cargo test --workspace
+      - run: cargo doc --workspace --no-deps
+        env:
+          RUSTDOCFLAGS: -D warnings
+
+  msrv:
+    name: MSRV (1.94)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.94
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo check --workspace --all-targets
+
+  platforms:
+    # The supported platforms: the Rust tests of the default members, the
+    # Python wheel built and installed on the platform, a smoke test of
+    # VecEnv, and the Python tests that need neither gymnax nor Pgx (they
+    # skip without them). PJRT, GPU, and imported-environment jobs stay on
+    # x86-64 Linux below.
+    name: Platform (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Rust tests (default members)
+        run: cargo test
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Build the wheel
+        run: |
+          python -m pip install maturin
+          cd python && maturin build --release --out dist
+      - name: Install the wheel and step an environment
+        run: |
+          python -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install python/dist/*.whl
+          "$RUNNER_TEMP/venv/bin/python" scripts/smoke_test.py
+      - name: Python tests without gymnax
+        env:
+          JAX_PLATFORMS: cpu
+        run: |
+          "$RUNNER_TEMP/venv/bin/pip" install "jax==0.12.*" safetensors flatbuffers pytest
+          "$RUNNER_TEMP/venv/bin/python" -m pytest python/tests
+
+  pjrt:
+    name: PJRT (CPU)
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Fetch the PJRT CPU plugin
+        run: scripts/fetch-pjrt-plugins.sh
+      - name: PJRT tests, including the OpInfo checks against XLA
+        run: cargo test --workspace -- --ignored --skip cuda
+
+  jax:
+    name: Python package and imported environments with JAX (CPU)
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    env:
+      JAX_PLATFORMS: cpu
+      RUXLA_JAX_ENVS: ${{ github.workspace }}/.cache/jax-envs
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - uses: astral-sh/setup-uv@v6
+      - name: Set up Python and JAX (CPU)
+        run: |
+          uv venv .venv --python 3.13
+          uv pip install --python .venv "jax==0.12.*" maturin pytest flax optax distrax gymnasium pgx
+          uv pip install --python .venv --no-deps "gymnax==1.0.*"
+      - name: Export JAX environments
+        # The exporter is pure Python: run it from the sources, before the build.
+        env:
+          PYTHONPATH: python
+        run: .venv/bin/python -m ruxla.export gymnax:CartPole-v1 gymnax:Breakout-MinAtar pgx:tic_tac_toe
+      - name: Imported environments agree with JAX
+        run: cargo test --release -p ruxla-env-jax -- --nocapture
+      - name: Build the extension module
+        run: cd python && VIRTUAL_ENV=$PWD/../.venv ../.venv/bin/maturin develop --release --features jax-envs
+      - name: Python package tests
+        env:
+          # ruxla.compile_env against the checkout (tests/test_compile.py).
+          RUXLA_TEST_COMPILE: "1"
+        run: .venv/bin/python -m pytest python/tests
+      - name: Type check the Python code
+        run: |
+          uv pip install --python .venv mypy
+          cd python && ../.venv/bin/mypy && ../.venv/bin/mypy tools examples tests

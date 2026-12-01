@@ -1,0 +1,22 @@
+[package]
+name = "ruxla-transforms"
+description = "Internal crate of ruxla (use the `ruxla` crate): transformations of the ruxla IR"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+license.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[dependencies]
+ruxla-ir.workspace = true
+ruxla-prims.workspace = true
+
+[dev-dependencies]
+ruxla-interp.workspace = true
+
+[lints]
+workspace = true

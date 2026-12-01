@@ -1,0 +1,19 @@
+[package]
+name = "ruxla-ir"
+description = "The intermediate representation of ruxla"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+license.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[dependencies]
+ruxla-kernels.workspace = true
+thiserror.workspace = true
+
+[lints]
+workspace = true

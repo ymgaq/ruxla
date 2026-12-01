@@ -1,0 +1,21 @@
+[package]
+name = "ruxla-codegen"
+description = "Rust code generation from the IR of ruxla (ahead-of-time compilation to native code)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+license.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories = ["compilers", "science"]
+
+[dependencies]
+ruxla-interp.workspace = true
+ruxla-ir.workspace = true
+ruxla-kernels.workspace = true
+ruxla-prims.workspace = true
+
+[lints]
+workspace = true

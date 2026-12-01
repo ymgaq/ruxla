@@ -1,0 +1,84 @@
+# Rust build outputs
+/target/
+/target-*/
+**/target/
+**/*.rs.bk
+*.pdb
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.venv-*/
+venv/
+dist/
+build/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Shared libraries (PJRT plugins, ...)
+*.so
+*.so.*
+*.dylib
+*.dll
+*.a
+*.o
+
+# Models, weights, and exports
+*.ruxlapkg
+*.jaxexport
+*.safetensors
+*.msgpack
+*.npz
+*.npy
+*.ckpt
+*.pt
+*.pth
+*.onnx
+*.mlir
+*.mlirbc
+
+# Data, logs, and profiles
+/data/
+/datasets/
+/outputs/
+/runs/
+/logs/
+*.log
+*.prof
+*.trace
+perf.data*
+flamegraph.svg
+
+# Unaccepted snapshots (insta)
+*.snap.new
+*.pending-snap
+
+# Small reference data for the tests is committed
+!**/tests/data/**
+
+# Secrets
+.env
+.env.*
+
+# Editors and operating systems
+.vscode/
+.idea/
+*.swp
+*~
+.DS_Store
+Thumbs.db
+
+# Downloads (PJRT plugins, XLA headers) and exported environments
+/.cache/
+
+# The documentation site's build output (site/mkdocs.yml, .github/workflows/pages.yml)
+/_site/
+
+# The extension module built by maturin develop
+/python/ruxla/*.so
+
+# Scratch examples for local profiling
+crates/*/examples/zz_*.rs

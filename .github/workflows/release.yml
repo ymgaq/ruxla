@@ -1,0 +1,207 @@
+name: Release
+
+# When a tag `v<version>` is pushed (the version of the workspace,
+# `[workspace.package]` in Cargo.toml): builds the Python wheels (Linux x86-64
+# and AArch64, macOS on Apple silicon) and the sdist, publishes them to PyPI,
+# publishes the crates to crates.io, and creates the GitHub Release of the tag
+# with the notes of its section of CHANGELOG.md and the distributions. Run
+# manually (on any branch or tag), it only builds and checks the distributions.
+#
+# One-time setup by the maintainer: see RELEASING.md.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  # No environments imported from JAX: ruxla-env-jax builds empty.
+  RUXLA_JAX_ENVS: none
+
+jobs:
+  version:
+    name: Check the tag against the version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: The tag matches the workspace version
+        if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::tag $GITHUB_REF_NAME does not match the workspace version $version"
+            exit 1
+          fi
+
+  wheels:
+    # Each wheel is built and tested on a runner of its own platform: the
+    # Linux ones in manylinux_2_28 containers, the macOS one for macOS 11 and
+    # later (abi3: one wheel for every Python from 3.10).
+    name: Wheel (${{ matrix.name }})
+    needs: version
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Linux x86-64
+            runner: ubuntu-latest
+            target: x86_64
+            manylinux: "2_28"
+          - name: Linux AArch64
+            runner: ubuntu-24.04-arm
+            target: aarch64
+            manylinux: "2_28"
+          - name: macOS Apple silicon
+            runner: macos-latest
+            target: aarch64-apple-darwin
+            manylinux: ""
+    env:
+      MACOSX_DEPLOYMENT_TARGET: "11.0"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: PyO3/maturin-action@v1
+        with:
+          working-directory: python
+          target: ${{ matrix.target }}
+          manylinux: ${{ matrix.manylinux }}
+          args: --release --out dist
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install the wheel and step an environment
+        run: |
+          python -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install python/dist/*.whl
+          "$RUNNER_TEMP/venv/bin/python" scripts/smoke_test.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wheel-${{ matrix.target }}
+          path: python/dist/*.whl
+          if-no-files-found: error
+
+  sdist:
+    name: Source distribution
+    needs: version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # cargo reads the manifests of optional path dependencies too, and
+      # maturin packages only the crates of the enabled features: with
+      # `jax-envs`, the sdist has `ruxla-env-jax` and `ruxla-build`. Built from
+      # the sdist, the feature adds no environments (it has no exports).
+      - name: Include the crates of the feature jax-envs
+        run: sed -i 's/^python-source = "\."$/&\nfeatures = ["jax-envs"]/' python/pyproject.toml
+      - uses: PyO3/maturin-action@v1
+        with:
+          working-directory: python
+          command: sdist
+          args: --out dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sdist
+          path: python/dist/*.tar.gz
+          if-no-files-found: error
+
+  check:
+    name: Check the distributions
+    needs: [wheels, sdist]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Metadata
+        run: |
+          python -m pip install twine
+          python -m twine check --strict dist/*
+
+  pypi:
+    name: Publish to PyPI
+    needs: check
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    # Trusted Publishing: PyPI accepts this workflow and environment without
+    # a token.
+    environment:
+      name: pypi
+      url: https://pypi.org/project/ruxla/
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: dist
+
+  crates:
+    name: Publish to crates.io
+    needs: check
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    # The first release waits for crates.io's limit on new crates.
+    timeout-minutes: 300
+    environment:
+      name: crates-io
+      url: https://crates.io/crates/ruxla
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      # Trusted Publishing (a short-lived token for this workflow), configured
+      # on crates.io for every crate after its first release; until then, the
+      # secret CARGO_REGISTRY_TOKEN is used.
+      - name: Authenticate with crates.io
+        id: auth
+        uses: rust-lang/crates-io-auth-action@v1
+        continue-on-error: true
+      - name: Publish the crates in dependency order
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token || secrets.CARGO_REGISTRY_TOKEN }}
+        run: |
+          if [ -z "$CARGO_REGISTRY_TOKEN" ]; then
+            echo "::error::no crates.io token: configure Trusted Publishing or the secret CARGO_REGISTRY_TOKEN"
+            exit 1
+          fi
+          # In dependency order, skipping crates already on crates.io, and
+          # waiting out crates.io's limit on new crates (15 crates at once).
+          python3 scripts/publish_crates.py
+
+  github-release:
+    name: GitHub Release
+    needs: [pypi, crates]
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Release notes from CHANGELOG.md
+        run: scripts/changelog-section.sh "${GITHUB_REF_NAME#v}" > "$RUNNER_TEMP/notes.md"
+      - name: Create the release with the wheels and the sdist
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if grep -q '[^[:space:]]' "$RUNNER_TEMP/notes.md"; then
+            notes=(--notes-file "$RUNNER_TEMP/notes.md")
+          else
+            echo "::warning::no section for ${GITHUB_REF_NAME#v} in CHANGELOG.md: generating the notes"
+            notes=(--generate-notes)
+          fi
+          gh release create "$GITHUB_REF_NAME" --verify-tag \
+            --title "ruxla ${GITHUB_REF_NAME#v}" "${notes[@]}" dist/*

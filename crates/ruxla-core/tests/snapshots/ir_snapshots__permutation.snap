@@ -1,0 +1,40 @@
+---
+source: crates/ruxla-core/tests/ir_snapshots.rs
+expression: ir.to_string()
+---
+{ lambda ; a:u32[2]. let
+    b:i32[5] = iota[dimension=0 dtype=i32 shape=(5,)]
+    c:u32[1] = slice[limit_indices=(1,) start_indices=(0,) strides=None] a
+    d:u32[] = reshape[new_sizes=()] c
+    e:u32[1] = slice[limit_indices=(2,) start_indices=(1,) strides=None] a
+    f:u32[] = reshape[new_sizes=()] e
+    g:u64[2] = broadcast_in_dim[broadcast_dimensions=() shape=(2,)] 1:u64[]
+    h:u64[2] = iota[dimension=0 dtype=u64 shape=(2,)]
+    i:u64[2] = mul g h
+    j:u64[2] = broadcast_in_dim[broadcast_dimensions=() shape=(2,)] 32:u64[]
+    k:u64[2] = shift_right_logical i j
+    l:u32[2] = convert_element_type[new_dtype=u32] k
+    m:u32[2] = convert_element_type[new_dtype=u32] i
+    n:u32[2] o:u32[2] = threefry2x32 d f l m
+    p:u32[2,1] = broadcast_in_dim[broadcast_dimensions=(0,) shape=(2, 1)] n
+    q:u32[2,1] = broadcast_in_dim[broadcast_dimensions=(0,) shape=(2, 1)] o
+    r:u32[2,2] = concatenate[dimension=1] p q
+    s:u32[1,2] = slice[limit_indices=(1, 2) start_indices=(0, 0) strides=None] r
+    t:u32[2] = reshape[new_sizes=(2,)] s
+    u:u32[1,2] = slice[limit_indices=(2, 2) start_indices=(1, 0) strides=None] r
+    v:u32[2] = reshape[new_sizes=(2,)] u
+    w:u32[1] = slice[limit_indices=(1,) start_indices=(0,) strides=None] v
+    x:u32[] = reshape[new_sizes=()] w
+    y:u32[1] = slice[limit_indices=(2,) start_indices=(1,) strides=None] v
+    z:u32[] = reshape[new_sizes=()] y
+    ba:u64[5] = broadcast_in_dim[broadcast_dimensions=() shape=(5,)] 1:u64[]
+    bb:u64[5] = iota[dimension=0 dtype=u64 shape=(5,)]
+    bc:u64[5] = mul ba bb
+    bd:u64[5] = broadcast_in_dim[broadcast_dimensions=() shape=(5,)] 32:u64[]
+    be:u64[5] = shift_right_logical bc bd
+    bf:u32[5] = convert_element_type[new_dtype=u32] be
+    bg:u32[5] = convert_element_type[new_dtype=u32] bc
+    bh:u32[5] bi:u32[5] = threefry2x32 x z bf bg
+    bj:u32[5] = xor bh bi
+    bk:u32[5] bl:i32[5] = sort[dimension=0 is_stable=True num_keys=1] bj b
+  in (bl,) }

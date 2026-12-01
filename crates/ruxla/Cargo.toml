@@ -1,0 +1,20 @@
+[package]
+name = "ruxla"
+description = "Native-speed reinforcement learning environments between Rust and JAX"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+license.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+
+[dependencies]
+ruxla-core.workspace = true
+ruxla-env.workspace = true
+ruxla-nn.workspace = true
+
+[lints]
+workspace = true
